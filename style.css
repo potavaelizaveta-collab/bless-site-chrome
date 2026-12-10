@@ -1,0 +1,97 @@
+:root{--k:1;--cream:#F1ECE2}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--cream);overflow-x:hidden;scroll-behavior:auto}
+body{font-family:Arimo,"Helvetica Neue",Helvetica,Arial,sans-serif;color:#000;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+.scene{position:relative;width:100%;height:100vh;height:100svh;overflow:hidden;background:var(--cream)}
+.stage{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0;overflow:hidden;background:var(--cream)}
+.stage>.layer{position:absolute;left:0;top:0}
+.layer{width:1440px;height:810px;pointer-events:none;user-select:none;will-change:transform,opacity}
+.hits{position:absolute;inset:0;z-index:6}
+.swrap{position:absolute;inset:0;pointer-events:none}
+.swrap .sw{pointer-events:auto}
+.hit{position:absolute;display:block;transition:background .25s}
+.hit:hover,.hit:focus-visible{background:rgba(0,0,0,.08);outline:none}
+.sw{position:absolute;left:1344px;width:56px;height:70px;background:transparent;border:0;cursor:pointer;border-radius:5px;transition:background .35s ease}
+.sw:hover{background:rgba(255,255,255,.1)}
+.sw.dim{background:transparent}
+.sw.dim:hover{background:rgba(255,255,255,.1)}
+.sw[aria-pressed=true]{background:rgba(255,255,255,.18);box-shadow:none}
+.sw:focus-visible{box-shadow:none;outline:1px solid var(--cream);outline-offset:3px}
+.page{position:relative;overflow:hidden;background:var(--cream)}
+.pst{position:absolute;left:0;top:0;width:1440px;transform:scale(var(--k));transform-origin:0 0}
+.pst>img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
+.anchor{position:absolute;left:0;width:1px;height:1px}
+/* карусель размеров */
+.bag{position:absolute;max-width:none;cursor:pointer;will-change:left,top,width,filter}
+.dims{position:absolute;width:152px;text-align:center;color:var(--cream);font-size:20.6px;line-height:21px;letter-spacing:.06em;white-space:nowrap}
+.flip{position:absolute;display:flex;flex-direction:column;gap:8px;background:none;border:0;color:var(--cream);font-size:21px;line-height:21px;letter-spacing:.05em;cursor:pointer;padding:0}
+.flip svg{width:78px;height:8px;stroke:var(--cream);fill:none;transition:transform .3s}
+.flip.r{align-items:flex-end}.flip.r:hover svg{transform:translateX(6px)}.flip.l:hover svg{transform:translateX(-6px)}
+.flip:focus-visible{outline:1px solid var(--cream);outline-offset:4px}
+/* карточки */
+.card{position:absolute;width:397px;height:546px;border:1px solid #000;padding:21px 21px 36px 22px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .35s,background .35s,color .35s}
+.card:hover{transform:translateY(-10px);background:#000;color:var(--cream)}
+.card h3{font-size:36px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.card small{display:block;font-size:15px;margin-top:4px;letter-spacing:.04em}
+.card p{font-size:21.4px;line-height:25.6px;letter-spacing:.06em;white-space:nowrap}
+/* форма */
+.form{position:absolute;left:316px;width:534px}
+.form label{display:block;font-size:21.4px;line-height:21px;letter-spacing:.06em;margin-bottom:20.5px}
+.form input{width:100%;height:54px;background:transparent;border:1px solid #000;padding:0 23px;font-size:21px;letter-spacing:.06em;border-radius:0;outline:none;transition:box-shadow .2s}
+.form input::placeholder{color:rgba(0,0,0,.2)}
+.form input:focus{box-shadow:0 0 0 3px rgba(0,0,0,.18)}
+.form input[aria-invalid=true]{border-color:#b3261e;box-shadow:0 0 0 3px rgba(179,38,30,.18)}
+.form button{display:block;width:100%;height:54px;margin-top:20px;background:#000;color:var(--cream);border:1px solid #000;font-size:21.4px;letter-spacing:.06em;cursor:pointer;transition:background .25s,color .25s}
+.form button:hover{background:var(--cream);color:#000}
+.msg{margin-top:16px;font-size:18px;letter-spacing:.05em;min-height:20px}
+.msg.err{color:#b3261e}
+/* FAQ */
+.faq{position:absolute;left:34px;width:1375px}
+.q{border:1px solid #000;margin-top:-1px;overflow:hidden}
+.q:first-child{margin-top:0}
+.q>button{display:flex;align-items:center;justify-content:space-between;width:100%;height:64px;background:none;border:0;padding:0 24px 0 16px;text-align:left;font-size:21.7px;letter-spacing:.05em;cursor:pointer;transition:background .25s}
+.q>button:hover{background:rgba(0,0,0,.05)}
+.q>button:focus-visible{outline:2px solid #000;outline-offset:-4px}
+.q svg{width:36px;height:17px;stroke:#000;fill:none;stroke-width:1.2;transition:transform .35s;flex:none}
+.q.open svg{transform:rotate(180deg)}
+.a{height:0;overflow:hidden}
+.a p{padding:2px 90px 24px 16px;font-size:20px;line-height:1.5;letter-spacing:.04em;max-width:1000px}
+@media (prefers-reduced-motion:reduce){.card,.flip svg{transition:none}}
+
+/* крестики-подсказки на втором экране (область наведения неподвижна, пульсирует только внутренность) */
+.marks{pointer-events:none}
+.mk{position:absolute;width:23px;height:23px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto}
+.mk b{position:absolute;inset:0;background:var(--cream);animation:beat 2s ease-in-out infinite;transition:background .25s}
+.mk b::before,.mk b::after{content:"";position:absolute;background:#000;transition:background .25s}
+.mk b::before{left:3px;right:3px;top:11px;height:1px}
+.mk b::after{top:3px;bottom:3px;left:11px;width:1px}
+.mk i{position:absolute;inset:0;border:1.5px solid var(--cream);pointer-events:none;animation:ring 2s ease-out infinite}
+.mk i.d{animation-delay:1s}
+.mk:hover,.mk:focus-visible,.mk.open{z-index:3;outline:none}
+.mk:hover b,.mk:focus-visible b,.mk.open b{background:#000;animation-play-state:paused}
+.mk:hover b::before,.mk:hover b::after,.mk:focus-visible b::before,.mk:focus-visible b::after,.mk.open b::before,.mk.open b::after{background:var(--cream)}
+.mk:hover i,.mk:focus-visible i,.mk.open i{opacity:0;animation-play-state:paused}
+.tip{position:absolute;left:36px;top:50%;transform:translate(-8px,-50%);opacity:0;pointer-events:none;white-space:nowrap;background:var(--cream);color:#000;font-size:18px;letter-spacing:.05em;text-transform:uppercase;padding:9px 14px 8px;transition:opacity .25s,transform .25s}
+.mk:hover .tip,.mk:focus-visible .tip,.mk.open .tip{opacity:1;transform:translate(0,-50%)}
+@keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.7);opacity:0}}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){.mk b,.mk i{animation:none}}
+
+/* Portraits revealed beneath the review cards. */
+.person-card{position:absolute;width:397px;height:546px;isolation:isolate}
+.person-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateY(0) rotate(0);transition:transform .65s cubic-bezier(.22,1,.36,1);pointer-events:none;user-select:none}
+.person-card .card{inset:0;background:var(--cream);color:#000;transform-origin:50% 48%;cursor:pointer;transition:transform .65s cubic-bezier(.22,1,.36,1);-webkit-tap-highlight-color:transparent}
+.person-card .card:hover{background:var(--cream);color:#000}
+.person-card .card:focus-visible{outline:2px solid #000;outline-offset:5px}
+.person-card:is(:hover,:focus-within,.is-open){z-index:50!important}
+.person-card:is(:hover,:focus-within,.is-open) .card{transform:translate(24px,230px) rotate(17deg)}
+.person-card:is(:hover,:focus-within,.is-open) .person-photo{transform:translate(-23px,-112px) rotate(-4deg)}
+@media (hover:none){.person-card:not(.is-open):hover .card,.person-card:not(.is-open):focus-within .card,.person-card:not(.is-open):hover .person-photo,.person-card:not(.is-open):focus-within .person-photo{transform:none}}
+@media (prefers-reduced-motion:reduce){.person-card .card,.person-photo{transition:none}}
+
+.hit.menu-link,.hit.menu-link:hover,.hit.menu-link:focus-visible{background:transparent}
+.menu-word{display:block;position:absolute;inset:0;background-color:var(--cream);background-repeat:no-repeat;background-size:1440px 810px;transform-origin:center;transition:transform .3s cubic-bezier(.22,1,.36,1);pointer-events:none}
+.menu-link:hover .menu-word,.menu-link:focus-visible .menu-word{transform:scale(1.1)}
+@media (prefers-reduced-motion:reduce){.menu-word{transition:none}}
