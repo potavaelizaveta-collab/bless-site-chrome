@@ -45,6 +45,8 @@
   const frame = el('canvas', 'm-hero-frame', stage);
   frame.width = 786; frame.height = 1704;
   const frameCtx = frame.getContext('2d', { willReadFrequently: true });
+  const sprite = document.createElement('canvas'); sprite.width = 676; sprite.height = 1356;
+  const spriteCtx = sprite.getContext('2d');
   const openBag = svgArt('open-bag', stage, 'm-open-bag');
   const firstUI = svgArt('hero-ui', stage, 'm-first-ui');
   const openUI = svgArt('open-ui', stage, 'm-open-ui');
@@ -57,11 +59,12 @@
   let hasFrame = false, drawnFrame = -1, drawnColor = '';
   frame.width = 676; frame.height = 1356;
   let smallScale = 1, heroHeight = 852;
+  let heroLayout = null, geometryVersion = 0, paintedGeometry = -1;
 
   // Reuse the artwork's exact glyphs, grouping only complete design elements.
   function groupHeroArtwork(layer, first) {
     const svg = layer.firstElementChild;
-    const holder = svg.querySelector(':scope > g') || svg;
+    const holder = svg;
     const bins = new Map();
     const entries = [...holder.children].filter(n => !['defs', 'mask', 'clipPath'].includes(n.localName));
     entries.forEach(node => {
@@ -76,7 +79,28 @@
       }
       bins.get(key).append(node);
     });
-    return bins;
+    // Each caption, heading, navigation and color picker becomes a separate
+    // vector component with its own viewBox and responsive position.
+    const definitions = [...svg.children].filter(n => ['defs', 'mask', 'clipPath'].includes(n.localName));
+    const pieces = new Map();
+    bins.forEach((group, key) => {
+      const b = group.getBBox();
+      const component = svg.cloneNode(false);
+      component.setAttribute('viewBox', `${b.x} ${b.y} ${b.width} ${b.height}`);
+      component.setAttribute('width', b.width); component.setAttribute('height', b.height);
+      definitions.forEach(n => component.append(n.cloneNode(true)));
+      component.append(group.cloneNode(true));
+      const prefix = `piece-${first ? 'first' : 'open'}-${key}-`;
+      const markup = component.outerHTML.replace(/id="([^"]+)"/g, (_, id) => `id="${prefix}${id}"`)
+        .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${prefix}${id})`)
+        .replace(/href="#([^"]+)"/g, (_, id) => `href="#${prefix}${id}"`);
+      const piece = el('div', 'm-hero-piece'); piece.dataset.piece = key;
+      piece.innerHTML = markup;
+      piece.artBounds = { x: b.x, y: b.y - (first ? 0 : 852), w: b.width, h: b.height };
+      pieces.set(key, piece);
+    });
+    layer.replaceChildren(...pieces.values());
+    return pieces;
   }
   const firstParts = groupHeroArtwork(firstUI, true);
   const openParts = groupHeroArtwork(openUI, false);
@@ -350,18 +374,52 @@
     frameLoads.set(key, pending); return pending;
   }
   function drawFrame() {
+    if (!heroLayout) return;
     if (!frames[desiredFrame]) loadFrame(desiredFrame, 'high');
     let index = desiredFrame;
     if (!frames[index]) {
-      if (drawnFrame >= 0) return;
+      if (drawnFrame >= 0 && paintedGeometry === geometryVersion) return;
       index = frames.findIndex(image => image && image.naturalWidth);
       if (index < 0) return;
     }
-    if (index === drawnFrame && chosenColor === drawnColor) return;
-    const image = frames[index];
-    frameCtx.clearRect(0, 0, frame.width, frame.height);
-    frameCtx.drawImage(image, 0, 0, frame.width, frame.height);
-    drawnFrame = index; drawnColor = chosenColor; hasFrame = true; renderHero();
+    if (index === drawnFrame && chosenColor === drawnColor && paintedGeometry === geometryVersion) return;
+    const image = frames[index], b = window.BLESS_HERO_BOUNDS[index];
+    const t = ease(index / (FRAME_COUNT - 1));
+    const region = {
+      top: heroLayout.firstRegion.top + (heroLayout.openRegion.top - heroLayout.firstRegion.top) * t,
+      bottom: heroLayout.firstRegion.bottom + (heroLayout.openRegion.bottom - heroLayout.firstRegion.bottom) * t
+    };
+    const fittedScale = Math.min(heroLayout.width / b[2], (region.bottom - region.top) / b[3]);
+    const zoom = Math.pow(Math.max(0, Math.sin(Math.PI * index / (FRAME_COUNT - 1))), .35);
+    const scale = fittedScale + (heroLayout.width / b[2] - fittedScale) * zoom;
+    const width = b[2] * scale, height = b[3] * scale;
+    const left = (heroLayout.width - width) / 2;
+    const top = region.top + Math.max(0, region.bottom - region.top - height) * .08;
+    // Fade only the outermost footage pixels so cropped straps do not form
+    // straight seams when the bag is smaller on a short phone screen.
+    spriteCtx.globalCompositeOperation = 'source-over'; spriteCtx.clearRect(0, 0, 676, 1356);
+    spriteCtx.drawImage(image, 0, 0, 676, 1356);
+    const edge = spriteCtx.createLinearGradient(0, 0, 676, 0);
+    edge.addColorStop(0, 'transparent'); edge.addColorStop(.014, '#000');
+    edge.addColorStop(.986, '#000'); edge.addColorStop(1, 'transparent');
+    spriteCtx.globalCompositeOperation = 'destination-in'; spriteCtx.fillStyle = edge; spriteCtx.fillRect(0, 0, 676, 1356);
+    frameCtx.setTransform(heroLayout.dpr, 0, 0, heroLayout.dpr, 0, 0);
+    frameCtx.clearRect(0, 0, heroLayout.width, heroLayout.height);
+    frameCtx.drawImage(sprite, left - b[0] * scale, top - b[1] * scale, 676 * scale, 1356 * scale);
+    drawnFrame = index; drawnColor = chosenColor; hasFrame = true; paintedGeometry = geometryVersion;
+    // Markers follow the exact final bag geometry, rather than a scaled screen.
+    if (index === FRAME_COUNT - 1) positionPockets(left, top, width);
+    renderHero();
+  }
+  function positionPockets(left, top, width) {
+    const k = width / 393;
+    const marks = openParts.get('marks'), b = marks.artBounds;
+    placePiece(marks, left + b.x * k, top + (b.y - 200) * k, k);
+    [...openControls.querySelectorAll('.m-pocket')].forEach((button, i) => {
+      const [x, y] = [[174, 371], [268, 407], [223, 344], [328, 448]][i];
+      const target = Math.max(39 * k, 40);
+      Object.assign(button.style, { left: left + (x + 11.5) * k - target / 2 + 'px', top: top + (y + 11.5 - 200) * k - target / 2 + 'px', width: target + 'px', height: target + 'px' });
+    });
   }
   async function preloadFrames(color = chosenColor) {
     await loadFrame(0, 'high', color);
@@ -386,9 +444,9 @@
     firstUI.style.opacity = 1 - outgoing; firstUI.style.transform = `translateY(${-outgoing * 16}px)`;
     heroControls.style.opacity = 1 - outgoing; heroControls.style.pointerEvents = outgoing < .6 ? 'auto' : 'none';
     heroControls.inert = outgoing >= .6;
-    firstBag.style.opacity = p < .09 || !hasFrame ? 1 - incoming : 0;
-    frame.style.opacity = hasFrame && p >= .065 && p < .84 ? '1' : '0';
-    openBag.style.opacity = phase(p, .77, .84);
+    firstBag.style.opacity = 1 - phase(p, .07, .17);
+    frame.style.opacity = hasFrame ? phase(p, .065, .14) * (1 - phase(p, .76, .84)) : 0;
+    openBag.style.opacity = phase(p, .74, .84);
     openUI.style.opacity = incoming;
     openParts.forEach((group, key) => {
       const ranges = { heading: [.76, .86], 'bottom-heading': [.79, .89], marks: [.82, .92], 'side-top': [.85, .95], 'side-bottom': [.86, .96] };
@@ -419,13 +477,58 @@
     board.style.height = (8562 + extra) + 'px'; content.style.height = (8562 + extra) * smallScale + 'px';
     faqPanel.style.height = (852 + extra) + 'px';
   }
+  function placePiece(piece, x, y, scale) {
+    if (!piece) return;
+    const b = piece.artBounds;
+    Object.assign(piece.style, { left: x + 'px', top: y + 'px', width: b.w * scale + 'px', height: b.h * scale + 'px' });
+  }
+  function layoutHero() {
+    const width = pin.clientWidth, height = pin.clientHeight;
+    const s = width / 393;
+    const textScale = Math.min(s, height / 760);
+    const captionScale = Math.min(s, 1.15);
+    Object.assign(stage.style, { width: width + 'px', height: height + 'px', transform: 'none' });
+    const nav = firstParts.get('nav'), title = firstParts.get('title'), picker = firstParts.get('picker');
+    placePiece(nav, nav.artBounds.x * s, nav.artBounds.y * s, s);
+    const titleTop = Math.min(162 * s, height * .19);
+    placePiece(title, (width - 393 * textScale) / 2 + title.artBounds.x * textScale, titleTop, textScale);
+    const titleBottom = titleTop + title.artBounds.h * textScale;
+    const pickerTop = height - (852 - picker.artBounds.y) * captionScale;
+    placePiece(picker, picker.artBounds.x * captionScale, pickerTop, captionScale);
+    const menuWidth = Math.max(44, 38 * s), menuHeight = Math.max(44, 42 * s);
+    Object.assign(menuButton.style, { left: width - 26 * s - menuWidth / 2 + 'px', top: 46 * s - menuHeight / 2 + 'px', width: menuWidth + 'px', height: menuHeight + 'px' });
+    swatches.forEach((button, i) => Object.assign(button.style, { left: (101 + i * 43) * captionScale + 'px', top: pickerTop + (752 - picker.artBounds.y) * captionScale + 'px', width: 38 * captionScale + 'px', height: 55 * captionScale + 'px' }));
+    const sideTop = openParts.get('side-top'), heading = openParts.get('heading'), bottomHeading = openParts.get('bottom-heading'), sideBottom = openParts.get('side-bottom');
+    const sideTopY = Math.max(20 * captionScale, height * .032);
+    placePiece(sideTop, width - 16 * s - sideTop.artBounds.w * captionScale, sideTopY, captionScale);
+    const headingTop = Math.max(sideTopY + sideTop.artBounds.h * captionScale + 22 * captionScale, Math.min(160 * s, height * .19));
+    placePiece(heading, 12 * s, headingTop, textScale);
+    const sideBottomY = height - 23 * captionScale - sideBottom.artBounds.h * captionScale;
+    placePiece(sideBottom, 15.66 * s, sideBottomY, captionScale);
+    const bottomGap = clamp((height - 640) * .22 + 30, 25, 82) * captionScale;
+    const bottomHeadingY = sideBottomY - bottomGap - bottomHeading.artBounds.h * textScale;
+    placePiece(bottomHeading, width - 16 * s - bottomHeading.artBounds.w * textScale, bottomHeadingY, textScale);
+    heroLayout = { width, height, dpr: Math.min(devicePixelRatio || 1, 2),
+      firstRegion: { top: titleBottom + 8 * textScale, bottom: height - 39 * captionScale },
+      openRegion: { top: headingTop + heading.artBounds.h * textScale - 10 * textScale, bottom: bottomHeadingY + 10 * textScale }
+    };
+    [firstBag, openBag].forEach((layer, i) => {
+      const bounds = window.BLESS_HERO_STILL_BOUNDS[i];
+      const region = i ? heroLayout.openRegion : heroLayout.firstRegion;
+      const scale = Math.min(s, (region.bottom - region.top) / bounds[3]);
+      Object.assign(layer.style, { left: (width - 393 * scale) / 2 + 'px', top: region.top - bounds[1] * scale + 'px', width: 393 * scale + 'px', height: 852 * scale + 'px', right: 'auto', bottom: 'auto' });
+    });
+    frame.width = Math.round(width * heroLayout.dpr); frame.height = Math.round(height * heroLayout.dpr);
+    geometryVersion++;
+    const b = window.BLESS_HERO_BOUNDS[119], r = heroLayout.openRegion;
+    const k = Math.min(width / b[2], (r.bottom - r.top) / b[3]);
+    positionPockets((width - b[2] * k) / 2, r.top + Math.max(0, r.bottom - r.top - b[3] * k) * .08, b[2] * k);
+    drawFrame();
+  }
   function fit() {
     smallScale = document.documentElement.clientWidth / 393;
     heroHeight = pin.clientHeight;
-    const heroScale = Math.min(smallScale, heroHeight / 852);
-    const offsetX = (pin.clientWidth - 393 * heroScale) / 2;
-    const offsetY = (heroHeight - 852 * heroScale) / 2;
-    stage.style.transform = `translate(${offsetX}px,${offsetY}px) scale(${heroScale})`;
+    layoutHero();
     board.style.transform = `scale(${smallScale})`;
     resizeContent(); scheduleUpdate();
   }
@@ -453,5 +556,5 @@
     firstParts.forEach((group, key) => group.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 1000, delay: key === 'nav' ? 100 : key === 'title' ? 280 : 700, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
   }
   breakpoint.addEventListener('change', () => location.reload());
-  window.__blessMobile = { update, selectColor, rotate, bags, get frames() { return frames; }, get color() { return chosenColor; }, get frameColor() { return drawnColor; }, get frameIndex() { return drawnFrame; }, get desiredFrame() { return desiredFrame; }, get heroProgress() { return heroProgress; }, get flyProgress() { return flyProgress; } };
+  window.__blessMobile = { update, selectColor, rotate, bags, get layout() { return heroLayout; }, get frames() { return frames; }, get color() { return chosenColor; }, get frameColor() { return drawnColor; }, get frameIndex() { return drawnFrame; }, get desiredFrame() { return desiredFrame; }, get heroProgress() { return heroProgress; }, get flyProgress() { return flyProgress; } };
 })();

@@ -1,0 +1,5 @@
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..'),url='file:///'+path.join(root,'scripts','checks','hero-metrics.html').replaceAll('\\','/');
+const result=spawnSync('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files','--disable-background-networking','--user-data-dir='+path.join(os.tmpdir(),'bless-hero-metrics'),'--virtual-time-budget=20000','--dump-dom',url],{windowsHide:true,encoding:'utf8',timeout:60000,maxBuffer:2e6});if(result.error)throw result.error;const m=/<pre id="metrics">([\s\S]*?)<\/pre>/.exec(result.stdout);if(!m)throw Error(result.stdout.slice(-2000));const data=JSON.parse(m[1]),bounds=data.frames;fs.writeFileSync(path.join(root,'mobile','hero-bounds.js'),'window.BLESS_HERO_BOUNDS='+JSON.stringify(bounds)+';\n');console.log(JSON.stringify({first:bounds[0],last:bounds[119],count:bounds.length,stills:data.stills}));
+
+fs.appendFileSync(path.join(root,'mobile','hero-bounds.js'),'window.BLESS_HERO_STILL_BOUNDS='+JSON.stringify(data.stills)+';\n');
