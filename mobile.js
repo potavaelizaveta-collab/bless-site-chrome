@@ -422,7 +422,10 @@
   function fit() {
     smallScale = document.documentElement.clientWidth / 393;
     heroHeight = pin.clientHeight;
-    stage.style.transform = `scale(${smallScale},${heroHeight / 852})`;
+    const heroScale = Math.min(smallScale, heroHeight / 852);
+    const offsetX = (pin.clientWidth - 393 * heroScale) / 2;
+    const offsetY = (heroHeight - 852 * heroScale) / 2;
+    stage.style.transform = `translate(${offsetX}px,${offsetY}px) scale(${heroScale})`;
     board.style.transform = `scale(${smallScale})`;
     resizeContent(); scheduleUpdate();
   }

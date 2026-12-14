@@ -8,7 +8,7 @@
   .m-svg{position:absolute;inset:0;pointer-events:none;user-select:none}
   .m-svg>svg{display:block;width:100%;height:100%}
   .m-hero-bag{z-index:1;transform-origin:50% 62%;transition:translate .6s,rotate .6s}
-  .m-hero-frame{position:absolute;inset:0;width:393px;height:852px;z-index:2;opacity:0;pointer-events:none}
+  .m-hero-frame{position:absolute;inset:0;width:393px;height:852px;object-fit:contain;object-position:center;z-index:2;opacity:0;pointer-events:none}
   .m-open-bag{z-index:3;opacity:0}
   .m-first-ui,.m-open-ui{z-index:4}
   .m-open-ui{opacity:0}

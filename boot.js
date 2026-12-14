@@ -1,7 +1,7 @@
 (function () {
   const mobile = matchMedia('(max-width: 767px)').matches;
   const sources = mobile
-    ? ['mobile/art.js', 'mobile.js?v=color-assets2']
+    ? ['mobile/art.js', 'mobile.js?v=proportions3']
     : ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', 'local-data.js', 'app.js'];
   function load(index) {
     if (index >= sources.length) return;

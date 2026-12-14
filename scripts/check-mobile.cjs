@@ -3,8 +3,9 @@ const root=path.resolve(__dirname,'..'),chrome='C:\\Program Files\\Google\\Chrom
 const convert=process.argv.includes('--convert'),report=process.argv.includes('--report');
 const scene=process.argv.find(x=>x.startsWith('--scene='))?.split('=')[1]||'hero';
 const width=+(process.argv.find(x=>x.startsWith('--width='))?.split('=')[1]||393);
-const url='file:///'+path.join(root,'scripts','checks','index.html').replaceAll('\\','/')+'?width='+width+'&scene='+scene+(convert?'&convert=1':report?'&report=1':'');
-const args=['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files','--disable-background-networking','--user-data-dir='+path.join(require('node:os').tmpdir(),'bless-mobile-headless'),'--window-size='+Math.max(500,width)+',1008','--hide-scrollbars','--force-device-scale-factor=1','--autoplay-policy=no-user-gesture-required','--virtual-time-budget=12000'];
+const height=+(process.argv.find(x=>x.startsWith('--height='))?.split('=')[1]||852);
+const url='file:///'+path.join(root,'scripts','checks','index.html').replaceAll('\\','/')+'?width='+width+'&height='+height+'&scene='+scene+(convert?'&convert=1':report?'&report=1':'');
+const args=['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files','--disable-background-networking','--user-data-dir='+path.join(require('node:os').tmpdir(),'bless-mobile-headless'),'--window-size='+Math.max(500,width)+','+(height+156),'--hide-scrollbars','--force-device-scale-factor=1','--autoplay-policy=no-user-gesture-required','--virtual-time-budget=12000'];
 if(process.argv.includes('--strict-file'))args.splice(args.indexOf('--allow-file-access-from-files'),1);
 if(convert||report)args.push('--dump-dom');else args.push('--screenshot='+path.join(root,'scripts','checks','mobile-'+scene+'.png'));
 args.push(url);
