@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><base href="../../"><body><script>
+(async()=>{
+ const ramps={blue:{c:[[6,12,30],[40,70,118],[128,160,212]],g:.85},beige:{c:[[72,60,44],[198,182,150],[242,232,210]],g:.55}};
+ const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+ function tint(d,color){const {c,g}=ramps[color];for(let i=0;i<d.length;i+=4){const r=d[i],gr=d[i+1],b=d[i+2],l=.3*r+.59*gr+.11*b,w=(1-smooth(30,80,Math.max(r,gr,b)-Math.min(r,gr,b)))*(1-smooth(150,205,l));if(w<.01)continue;const t=Math.pow(Math.max(0,Math.min(1,(l-6)/150)),g),a=t<.5?c[0]:c[1],z=t<.5?c[1]:c[2],f=t<.5?t*2:(t-.5)*2;d[i]=r+(a[0]+(z[0]-a[0])*f-r)*w;d[i+1]=gr+(a[1]+(z[1]-a[1])*f-gr)*w;d[i+2]=b+(a[2]+(z[2]-a[2])*f-b)*w}}
+ const results={};
+ try{
+  const paths=['mobile/media/image0_79_13.webp','mobile/media/image1_79_13.webp',...Array.from({length:120},(_,i)=>`mobile/frames/${String(i).padStart(3,'0')}.webp`)];
+  for(const path of paths){
+   const image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error(path));image.src=path});
+   const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   for(const color of ['blue','beige']){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);tint(pixels.data,color);ctx.putImageData(pixels,0,0);const target=path.includes('/frames/')?path.replace('/frames/','/frames/'+color+'/'):path.replace('.webp','-'+color+'.webp');results[target]=canvas.toDataURL('image/webp',.9).split(',')[1]}
+  }
+  document.body.innerHTML='';const p=document.createElement('pre');p.id='colors-result';p.textContent=JSON.stringify(results);document.body.append(p);
+ }catch(error){document.body.innerHTML='<pre id="colors-result">'+JSON.stringify({error:error.stack})+'</pre>'}
+})();
+</script>

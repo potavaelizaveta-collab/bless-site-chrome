@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><base href="../../"><body><video id="source" src="mobile/hero-transition.mp4" preload="auto" muted playsinline></video><script>
+(async()=>{
+  const video=document.getElementById('source');
+  let ticks=0,work=0,finished=false;
+  const pump=setInterval(()=>{
+    for(let k=0;k<2000000;k++)work+=Math.sin(k);
+    if(++ticks>1200&&!finished)finish({error:'Video decoding timed out'});
+  },1);
+  function finish(data){if(finished)return;finished=true;clearInterval(pump);document.body.innerHTML='';const p=document.createElement('pre');p.id='frames-result';p.textContent=JSON.stringify(data);document.body.append(p)}
+  try{
+    if(video.readyState<2)await new Promise((resolve,reject)=>{video.onloadeddata=resolve;video.onerror=()=>reject(Error('Video could not be decoded'))});
+    const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true}),frames=[];
+    const count=120;
+    for(let i=0;i<count;i++){
+      const time=i/(count-1)*Math.max(0,video.duration-.045);
+      if(Math.abs(video.currentTime-time)>.0005){await new Promise((resolve,reject)=>{video.onseeked=resolve;video.onerror=()=>reject(Error('Seek failed'));video.currentTime=time})}
+      ctx.drawImage(video,0,0);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),data=pixels.data;
+      const sample=(8*canvas.width+8)*4,bg=[data[sample],data[sample+1],data[sample+2]];
+      for(let j=0;j<data.length;j+=4){
+        if(data[j]<180||data[j+1]<180||data[j+2]<170)continue;
+        const d=Math.max(Math.abs(data[j]-bg[0]),Math.abs(data[j+1]-bg[1]),Math.abs(data[j+2]-bg[2]));
+        const t=Math.max(0,Math.min(1,(d-8)/18)),weight=1-t*t*(3-2*t);
+        data[j]+=(241-data[j])*weight;data[j+1]+=(236-data[j+1])*weight;data[j+2]+=(226-data[j+2])*weight;
+      }
+      ctx.putImageData(pixels,0,0);
+      frames.push(canvas.toDataURL('image/webp',.9).split(',')[1]);
+    }
+    finish({width:canvas.width,height:canvas.height,duration:video.duration,frames});
+  }catch(error){finish({error:error.stack})}
+})();
+</script>
