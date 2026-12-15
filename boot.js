@@ -16,8 +16,8 @@
   };
   const mobile = matchMedia('(max-width: 767px)').matches;
   const sources = mobile
-    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile.js?v=two-height-hero']
-    : ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', 'local-data.js', 'app.js?v=svg-menu2'];
+    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile.js?v=responsive-parts-v2']
+    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=responsive-parts-v2', 'desktop-responsive.js?v=responsive-parts-v2', 'app.js?v=responsive-parts-v2'];
   function load(index) {
     if (index >= sources.length) return;
     const script = document.createElement('script');

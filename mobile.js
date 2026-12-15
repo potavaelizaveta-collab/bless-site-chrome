@@ -592,25 +592,28 @@
     Object.assign(stage.style, { width: width + 'px', height: height + 'px', transform: 'none' });
     const nav = firstParts.get('nav'), title = firstParts.get('title'), picker = firstParts.get('picker'), cta = firstParts.get('cta');
     placePiece(nav, nav.artBounds.x * headerScale, nav.artBounds.y * headerScale, headerScale);
+    // The supplied 393px layouts use three heights: 852, 711 and 620.
+    // Interpolate their positions and chosen sizes; never stretch the whole screen.
     const heightDelta = height - 852 * s;
     const compactShift = clamp((852 - height / s) / 141);
-    const titleScale = s;
-    const titleTop = Math.max(headerHeight + 6 * s, 110 * s + heightDelta * (22 / 141));
-    placePiece(title, (title.artBounds.x - 10 * compactShift) * s, titleTop, titleScale);
+    const shortShift = clamp((711 - height / s) / 91);
+    const titleScale = s * (1 - .108 * shortShift);
+    const titleTop = Math.max(headerHeight + 6 * s, (110 - 22 * compactShift) * s);
+    placePiece(title, (width - 393 * titleScale) / 2 + title.artBounds.x * titleScale - 10 * compactShift * (1 - shortShift) * s, titleTop, titleScale);
     const titleBottom = titleTop + title.artBounds.h * titleScale;
     const ctaHeight = Math.max(48, 54 * captionScale);
     const safeBottom = parseFloat(getComputedStyle(pin).getPropertyValue('--hero-safe-bottom')) || 0;
-    const ctaTop = Math.min(745 * s + heightDelta * (102 / 141), height - safeBottom - 12 - ctaHeight);
+    const ctaTop = Math.min((745 - 102 * compactShift - 91 * shortShift) * s + Math.max(0, heightDelta), height - safeBottom - 12 - ctaHeight);
     cta.style.display = 'none';
-    const pickerTop = picker.artBounds.y * s + heightDelta * (66 / 141);
-    placePiece(picker, (picker.artBounds.x + 6 * compactShift) * captionScale, pickerTop, captionScale);
+    const pickerTop = (picker.artBounds.y - 66 * compactShift - 91 * shortShift) * s + Math.max(0, heightDelta);
+    placePiece(picker, (picker.artBounds.x + 6 * compactShift - 8 * shortShift) * captionScale, pickerTop, captionScale);
     const menuWidth = Math.max(44, 38 * s), menuHeight = Math.max(44, 42 * s);
     Object.assign(menuButton.style, { left: width - 26 * headerScale - menuWidth / 2 + 'px', top: 46 * headerScale - menuHeight / 2 + 'px', width: menuWidth + 'px', height: menuHeight + 'px' });
     Object.assign(closeMenu.style, { left: menuButton.style.left, top: menuButton.style.top, width: menuButton.style.width, height: menuButton.style.height, right: 'auto' });
     Object.assign(mobileHome.style, { left: 12 * headerScale + 'px', top: 20 * headerScale + 'px', width: 125 * headerScale + 'px', height: 50 * headerScale + 'px' });
-    swatches.forEach((button, i) => Object.assign(button.style, { left: (15.68 + 6 * compactShift) * captionScale + i * 46 + 'px', top: pickerTop + (661.715 - picker.artBounds.y) * captionScale + 'px', width: '40px', height: '40px' }));
-    const ctaInset = (15 + compactShift) * captionScale;
-    Object.assign(heroCTA.style, { left: ctaInset + 'px', top: ctaTop + 'px', width: width - 2 * ctaInset + 'px', height: ctaHeight + 'px', fontSize: 15 * captionScale + 'px' });
+    swatches.forEach((button, i) => Object.assign(button.style, { left: (15.68 + 6 * compactShift - 8 * shortShift) * captionScale + i * 46 + 'px', top: pickerTop + (661.715 - picker.artBounds.y) * captionScale + 'px', width: '40px', height: '40px' }));
+    const ctaInset = (15 + compactShift - 4 * shortShift) * captionScale;
+    Object.assign(heroCTA.style, { left: ctaInset + 'px', top: ctaTop + 'px', width: width - 31 * s + 'px', height: ctaHeight + 'px', fontSize: 15 * captionScale + 'px' });
     const sideTop = openParts.get('side-top'), heading = openParts.get('heading'), bottomHeading = openParts.get('bottom-heading'), sideBottom = openParts.get('side-bottom');
     const sideTopY = Math.max(headerHeight + 12 * captionScale, height * .032);
     placePiece(sideTop, width - 16 * s - sideTop.artBounds.w * captionScale, sideTopY, captionScale);
@@ -623,7 +626,7 @@
     placePiece(bottomHeading, width - 16 * s - bottomHeading.artBounds.w * textScale, bottomHeadingY, textScale);
     heroLayout = { width, height, dpr: Math.min(devicePixelRatio || 1, 2),
       firstRegion: {
-        top: window.BLESS_HERO_STILL_BOUNDS[0][1] * s + heightDelta * (71 / 141),
+        top: window.BLESS_HERO_STILL_BOUNDS[0][1] * s * (1 - .14916 * shortShift) + (-71 * compactShift + 9.812 * shortShift) * s,
         bottom: ctaTop + 14 * s
       },
       openRegion: { top: headingTop + heading.artBounds.h * textScale - 10 * textScale, bottom: bottomHeadingY + 10 * textScale }
@@ -631,8 +634,8 @@
     [firstBag, openBag].forEach((layer, i) => {
       const bounds = window.BLESS_HERO_STILL_BOUNDS[i];
       const region = i ? heroLayout.openRegion : heroLayout.firstRegion;
-      const scale = i ? Math.min(s, (region.bottom - region.top) / bounds[3]) : s;
-      const bagLeft = (width - 393 * scale) / 2;
+      const scale = i ? Math.min(s, (region.bottom - region.top) / bounds[3]) : s * (1 - .14916 * shortShift);
+      const bagLeft = i ? (width - 393 * scale) / 2 : 34.744 * shortShift * s;
       const bagTop = region.top - bounds[1] * scale;
       Object.assign(layer.style, { left: bagLeft + 'px', top: bagTop + 'px', width: 393 * scale + 'px', height: 852 * scale + 'px', right: 'auto', bottom: 'auto' });
     });

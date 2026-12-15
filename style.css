@@ -116,3 +116,23 @@ a{color:inherit;text-decoration:none}
 .footer-social-mobile.footer-social-vk{top:20.8%;width:35%;height:3.1%}
 .footer-social-mobile.footer-social-dzen{top:24.2%;width:25%;height:3.1%}
 
+
+/* Independent desktop components: positions respond to the section, proportions stay native. */
+@media(min-width:768px){
+ .desktop-svg-probe{position:absolute;left:-20000px;top:0;visibility:hidden;pointer-events:none}
+ .desktop-svg-probe>svg{display:block;max-width:none}
+ .desktop-responsive .stage{overflow:visible}
+ .desktop-component{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+ .desktop-component-motion,.desktop-component-motion>svg{display:block;width:100%;height:100%;overflow:visible}
+ .desktop-component-motion{transform-origin:0 0}
+ .desktop-component .hit,.desktop-component .sw,.desktop-component .mk,.desktop-component .bag,.desktop-component .card,.desktop-component .form{pointer-events:auto}
+ .desktop-layout-source{opacity:0!important;pointer-events:none!important}
+ .desktop-dark-sections,.desktop-story-dark{position:absolute;left:0;width:100%;background:#000;pointer-events:none;z-index:0}
+ .desktop-story-dark{clip-path:polygon(0 30.3%,8.2% 23.7%,21.1% 15.4%,32.7% 13%,43.85% 0,78.06% 5.86%,100% 5.86%,100% 100%,0 100%)}
+ .desktop-responsive .pst{transform:none}
+ .desktop-responsive .desktop-footer-art[hidden]{display:none}
+ .desktop-responsive .faq .q>button{height:auto;min-height:64px;gap:24px;padding-top:16px;padding-bottom:16px}
+ .desktop-responsive .faq .a p{max-width:1100px}
+}
+
+@media(min-width:768px){.desktop-footer-social-mask{position:absolute;background:#000;z-index:3;pointer-events:none}.desktop-responsive .footer-social{font-size:calc(21px * var(--k));line-height:1.2}}

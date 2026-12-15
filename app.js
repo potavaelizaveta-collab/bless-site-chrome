@@ -3,6 +3,7 @@ const A=p=>(window.ASSETS&&window.ASSETS[p])||p, $=(t,c,h)=>{const e=document.cr
 const REDUCE=matchMedia('(prefers-reduced-motion:reduce)').matches
 gsap.registerPlugin(ScrollTrigger)
 const Y0=1620, PAGE_H=7491, root=document.getElementById('app')
+let responsiveLayout=null
 
 /* ═══ HERO: экраны 1→2, scrub по кадрам видео ═══ */
 const N=100, S1=['s1-nav','s1-picker','s1-cta','s1-script','s1-title'], S2=['s2-plus','s2-h1','s2-h2','s2-sideL','s2-sideR']
@@ -25,8 +26,9 @@ menuLinks.forEach(link=>{
 const h1=$('h1','',''); h1.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)'; h1.textContent='BLESS — сумка, созданная под тебя'; scene.prepend(h1)
 root.append(scene)
 const fit=()=>{
-  const scaleX=scene.clientWidth/1440,scaleY=scene.clientHeight/810;
-  stage.style.transform=`scale(${scaleX},${scaleY})`;
+  if(responsiveLayout){responsiveLayout.hero();return}
+  const scale=Math.min(scene.clientWidth/1440,scene.clientHeight/810);
+  stage.style.transform=`scale(${scale})`;
   document.documentElement.style.setProperty('--k',innerWidth/1440)
 }
 fit()
@@ -222,7 +224,7 @@ footer.innerHTML=`<img class="desktop-footer-art" src="a/footer.svg" width="1440
   <a class="desktop-footer-link footer-email" href="mailto:hello@bless.studio" aria-label="Написать на hello@bless.studio"></a>
   <a class="desktop-footer-link footer-about" href="#about" data-go="about" aria-label="О бренде"></a>`;
 window.mountBlessFooterSocials(footer);root.after(footer)
-function size(){const h=Math.max(PAGE_H,faq.offsetTop+faq.offsetHeight+66);pst.style.height=h+'px';page.style.height=h*(innerWidth/1440)+'px'}
+function size(){if(responsiveLayout){responsiveLayout.page();return}const h=Math.max(PAGE_H,faq.offsetTop+faq.offsetHeight+66);pst.style.height=h+'px';page.style.height=h*(innerWidth/1440)+'px'}
 function relayout(){fit();size();ScrollTrigger.refresh()}
 addEventListener('resize',relayout);size()
 document.querySelectorAll('.mk').forEach(m=>m.addEventListener('click',()=>{const o=m.classList.contains('open');document.querySelectorAll('.mk.open').forEach(x=>x.classList.remove('open'));if(!o)m.classList.add('open')}))
@@ -252,5 +254,8 @@ if(!REDUCE){
       .to(firstReveal,{'s1-picker':1,'s1-cta':1,duration:.8,ease:'power2.out'},.75);
   });
 }
-window.__bless={S,render,tl,rot,get tl2(){return window.__bless2}}
+responsiveLayout=window.mountBlessDesktopLayout({scene,stage,pst,page,L,footer,faq,form,bags,carrier,ui,trg,Y0,reduce:REDUCE,getFlight:()=>window.__bless2});
+relayout();
+responsiveLayout.animations();
+window.__bless={S,render,tl,rot,layout:responsiveLayout,get tl2(){return window.__bless2}}
 })()
