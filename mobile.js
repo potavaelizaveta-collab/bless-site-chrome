@@ -71,7 +71,7 @@
       let box; try { box = node.getBBox(); } catch (_) { return; }
       if (!box.width && !box.height) return;
       const y = box.y - (first ? 0 : 852);
-      const key = first ? (y < 100 ? 'nav' : y > 710 ? 'picker' : 'title')
+      const key = first ? (y < 100 ? 'nav' : y >= 720 ? 'cta' : y >= 600 ? 'picker' : 'title')
         : (y < 150 ? 'side-top' : y < 300 ? 'heading' : y < 600 ? 'marks' : y < 735 ? 'bottom-heading' : 'side-bottom');
       if (!bins.has(key)) {
         const group = document.createElementNS(NS, 'g');
@@ -104,40 +104,79 @@
   }
   const firstParts = groupHeroArtwork(firstUI, true);
   const openParts = groupHeroArtwork(openUI, false);
+  // Real controls replace the small SVG swatches, keeping a 40px touch target.
+  firstParts.get('picker').querySelector('[data-part="picker"]').querySelectorAll('rect').forEach(rect => rect.remove());
+
+  const mobileHeader = el('header', 'm-fixed-header');
+  mobileHeader.setAttribute('aria-label', 'Меню BLESS');
+  mobileHeader.append(firstParts.get('nav')); document.body.prepend(mobileHeader);
 
   const menu = el('nav', 'm-menu', root);
   menu.id = 'mobile-menu'; menu.setAttribute('aria-label', 'Разделы сайта'); menu.hidden = true;
-  const menuTop = el('div', 'm-menu-top', menu);
-  const menuBrand = el('span', '', menuTop); menuBrand.textContent = 'BLESS';
+  const menuPanel = el('div', 'm-menu-panel', menu);
+  menuPanel.tabIndex = -1; menuPanel.setAttribute('role', 'dialog'); menuPanel.setAttribute('aria-modal', 'true'); menuPanel.setAttribute('aria-label', 'Меню BLESS');
+  const menuTop = el('div', 'm-menu-top', menuPanel);
+  const menuArt = el('img', 'm-menu-brand-art', menuTop);
+  menuArt.src = 'mobile/menu.svg'; menuArt.alt = ''; menuArt.setAttribute('aria-hidden', 'true');
+  const menuBrand = el('a', 'm-menu-brand-home', menuTop); menuBrand.href = '#top'; menuBrand.setAttribute('aria-label', 'BLESS — наверх');
+  menuBrand.onclick = e => { e.preventDefault(); setMenu(false); go('top'); };
   const closeMenu = el('button', 'm-menu-close', menuTop);
-  closeMenu.type = 'button'; closeMenu.textContent = '×'; closeMenu.setAttribute('aria-label', 'Закрыть меню');
-  const menuButton = hit(heroControls, 'Открыть меню', 346, 25, 38, 42, () => setMenu(true));
+  closeMenu.type = 'button'; closeMenu.setAttribute('aria-label', 'Закрыть меню');
+  const menuButton = hit(mobileHeader, 'Открыть меню', 346, 25, 38, 42, () => setMenu(true));
+  const mobileHome = hit(mobileHeader, 'BLESS — наверх', 12, 20, 125, 50, () => go('top'));
   menuButton.setAttribute('aria-controls', menu.id); menuButton.setAttribute('aria-expanded', 'false');
-  let previousOverflow = '';
+  [menuButton, closeMenu].forEach(button => {
+    button.classList.add('m-burger-button');
+    for (let i = 0; i < 3; i++) { const line = el('span', 'm-burger-line', button); line.setAttribute('aria-hidden', 'true'); }
+  });
+  let previousOverflow = '', menuOpen = false, menuCloseTimer = 0;
   function setMenu(open) {
-    menu.hidden = !open; menuButton.setAttribute('aria-expanded', String(open));
-    if (open) { previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; closeMenu.focus(); }
-    else { document.body.style.overflow = previousOverflow; menuButton.focus({ preventScroll: true }); }
+    if (open === menuOpen) return;
+    menuOpen = open; clearTimeout(menuCloseTimer);
+    menuButton.setAttribute('aria-expanded', String(open));
+    if (open) {
+      if (menu.hidden) previousOverflow = document.body.style.overflow;
+      menu.hidden = false; menu.inert = false;
+      document.body.style.overflow = 'hidden';
+      menu.getBoundingClientRect();
+      menu.classList.add('is-open');
+      menuPanel.focus({ preventScroll: true });
+    } else {
+      menu.classList.remove('is-open'); menu.inert = true;
+      document.body.style.overflow = previousOverflow; menuButton.focus({ preventScroll: true });
+      menuCloseTimer = setTimeout(() => { if (!menuOpen) menu.hidden = true; }, reduced ? 0 : 420);
+    }
+    [menuButton, closeMenu].forEach(button => button.classList.toggle('is-open', open));
   }
   closeMenu.onclick = () => setMenu(false);
+  menu.addEventListener('click', e => { if (e.target === menu) setMenu(false); });
   menu.addEventListener('keydown', e => {
     if (e.key === 'Escape') setMenu(false);
     if (e.key === 'Tab') {
       const focusable = [...menu.querySelectorAll('button,a')];
       const first = focusable[0], last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      if (document.activeElement === menuPanel) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   });
-  [['Собери свою сумку', 'assemble'], ['Выбери размер', 'sizes'], ['Цвета', 'colors'], ['Материалы', 'materials'], ['О нас', 'about'], ['Хочу свою сумку', 'form']].forEach(([text, id]) => {
-    const link = el('a', 'm-menu-link', menu); link.href = '#' + id; link.textContent = text;
+  const menuList = el('div', 'm-menu-list', menuPanel);
+  [['О нас', 'about'], ['Собери свою сумку', 'assemble'], ['Выбери размер', 'sizes'], ['Цвета и материалы', 'colors']].forEach(([text, id], i) => {
+    const link = el('a', 'm-menu-link', menuList); link.href = '#' + id; link.textContent = text;
+    link.style.setProperty('--menu-order', i);
     link.onclick = e => { e.preventDefault(); setMenu(false); go(id); };
   });
+  const menuCTA = el('a', 'm-menu-cta', menuPanel); menuCTA.href = '#form'; menuCTA.textContent = 'Оставить заявку';
+  menuCTA.onclick = e => { e.preventDefault(); setMenu(false); go('form'); };
   const swatches = ['beige', 'blue', 'black'].map((color, i) => {
-    const button = hit(heroControls, 'Цвет: ' + ['бежевый', 'синий', 'чёрный'][i], 101 + i * 43, 752, 38, 55, () => selectColor(color), 'm-swatch');
+    const button = hit(heroControls, 'Цвет: ' + ['бежевый', 'синий', 'чёрный'][i], 15.68 + i * 46, 661.715, 40, 40, () => selectColor(color), 'm-swatch');
+    button.style.setProperty('--swatch-color', ['#F1ECE2', '#14338E', '#000'][i]);
     button.setAttribute('aria-pressed', String(color === chosenColor));
     return button;
   });
+  const heroCTA = hit(heroControls, 'Оставить заявку', 15, 745, 362, 55, () => go('form'), 'm-hero-cta');
+
+  heroCTA.textContent = menuCTA.textContent;
 
   const pocketLabels = ['Карман для телефона', 'Карман для ключей', 'Карман для мелочей', 'Отсек для блеска для губ'];
   [[174, 371], [268, 407], [223, 344], [328, 448]].forEach(([x, y], i) => {
@@ -157,18 +196,25 @@
   const content = el('div', 'm-content', root);
   const board = el('div', 'm-content-board', content);
   const baseY = 1704;
+  const ASSEMBLE_HEIGHT = 540, ASSEMBLE_TRIM = 852 - ASSEMBLE_HEIGHT;
+  const CONTENT_HEIGHT = 8562 - ASSEMBLE_TRIM;
   const panels = {};
   function panel(id, name, y, h, cls = '') {
     const p = el('section', 'm-panel ' + cls, board); p.id = id;
-    p.style.top = (y - baseY) + 'px'; p.style.height = h + 'px';
+    p.style.top = (y - baseY - (y >= 4145 ? ASSEMBLE_TRIM : 0)) + 'px'; p.style.height = h + 'px';
     if (name) svgArt(name, p);
     panels[id] = p; return p;
   }
-  panel('story', 'story', 1704, 1589);
-  const assemble = panel('assemble', 'assemble', 3293, 852, 'm-dark');
+  const story = panel('story', 'story', 1704, 1589);
+  const storyDarkShape = story.querySelector('path[d^="M101.47 2471"]');
+  const assemble = panel('assemble', 'assemble', 3293, ASSEMBLE_HEIGHT, 'm-dark');
+  assemble.querySelector('.m-svg').style.height = '852px';
   const sizes = panel('sizes', 'sizes', 4145, 851, 'm-dark');
   panel('colors', 'colors', 4996, 852, 'm-dark');
-  panel('materials', 'materials', 5848, 852);
+  const materials = panel('materials', 'materials', 5848, 852);
+  const materialBagArt = materials.querySelector('rect[fill^="url(#m-materials-pattern"]');
+  const materialBag = document.createElementNS(NS, 'g');
+  materialBagArt.before(materialBag); materialBag.append(materialBagArt);
   const people = panel('about', null, 6700, 1862);
   const peopleTitle = svgArt('people-title', people); peopleTitle.style.height = '251px';
   const formPanel = panel('form', 'form-title', 8562, 852);
@@ -180,8 +226,10 @@
     ['alina', 'Алина Морозова', 'a/person-alina.png', 14, 793],
     ['polina', 'Полина Сергеева', 'a/person-polina.png', 14, 1335]
   ];
+  const peopleCards = [];
   reviews.forEach(([key, name, src, x, y]) => {
     const card = el('article', 'm-person', people);
+    peopleCards.push({ card, inScrollZone: false });
     Object.assign(card.style, { left: x + 'px', top: y + 'px' });
     const photo = el('img', 'm-person-photo', card); photo.src = src; photo.alt = name; photo.loading = 'lazy';
     const front = el('button', 'm-person-front', card); front.type = 'button';
@@ -194,6 +242,20 @@
     };
     photo.onclick = () => front.click();
   });
+
+  function updatePeopleCards() {
+    const headerHeight = mobileHeader.offsetHeight;
+    const visibleHeight = heroHeight - headerHeight;
+    peopleCards.forEach(entry => {
+      const bounds = entry.card.getBoundingClientRect();
+      const center = bounds.top + bounds.height / 2;
+      const inZone = center > headerHeight + visibleHeight * .2 && center < headerHeight + visibleHeight * .78;
+      if (inZone === entry.inScrollZone) return;
+      entry.inScrollZone = inZone;
+      entry.card.classList.toggle('is-open', inZone);
+      entry.card.querySelector('button').setAttribute('aria-expanded', String(inZone));
+    });
+  }
 
   const form = el('form', 'm-form', formPanel);
   form.noValidate = true;
@@ -238,17 +300,17 @@
   const footer = el('footer', 'm-footer'); footer.id = 'mobile-footer';
   footer.setAttribute('aria-label', 'Контакты BLESS');
   footer.innerHTML = '<img class="m-footer-art" src="mobile/footer.svg" width="393" height="852" alt="" aria-hidden="true" draggable="false">'
-    + '<div class="footer-accessible"><h2>Контакты</h2><p>+7 (900) 000-00-00</p><h2>Социальные сети</h2><ul><li>Telegram</li><li>ВКонтакте</li><li>Дзен</li></ul><h2>Информация</h2><p>Доставка и возврат</p><p>©BLESS, 2026</p></div>'
+    + '<div class="footer-accessible"><h2>Контакты</h2><p>+7 (900) 000-00-00</p><h2>Социальные сети</h2><h2>Информация</h2><p>Доставка и возврат</p><p>©BLESS, 2026</p></div>'
     + '<a class="m-footer-link m-footer-email" href="mailto:hello@bless.studio" aria-label="Написать на hello@bless.studio"></a>'
     + '<a class="m-footer-link m-footer-about" href="#about" aria-label="О бренде"></a>';
   footer.querySelector('.m-footer-about').onclick = e => { e.preventDefault(); go('about'); };
-  root.after(footer);
+  window.mountBlessFooterSocials(footer, true); root.after(footer);
 
   // The same image flies into the size carousel and remains its center item.
   const slot = [
-    { x: -113.579, y: 4512.27 - baseY, w: 315.407, h: 261.58, brightness: .31, z: 2 },
-    { x: 4.17578, y: 4486.27 - baseY, w: 398.205, h: 330.247, brightness: 1, z: 3 },
-    { x: 168.052, y: 4486.27 - baseY, w: 336.413, h: 279.001, brightness: .31, z: 2 }
+    { x: -113.579, y: 4512.27 - baseY - ASSEMBLE_TRIM, w: 315.407, h: 261.58, brightness: .31, z: 2 },
+    { x: 4.17578, y: 4486.27 - baseY - ASSEMBLE_TRIM, w: 398.205, h: 330.247, brightness: 1, z: 3 },
+    { x: 168.052, y: 4486.27 - baseY - ASSEMBLE_TRIM, w: 336.413, h: 279.001, brightness: .31, z: 2 }
   ];
   const bags = [
     { src: 'mobile/media/image6_79_13.webp', w: 315.407, h: 261.58, size: '30 × 18 × 10 см', slot: 0 },
@@ -266,11 +328,11 @@
     }
   });
   const dimension = el('p', 'm-size-label', sizes); dimension.textContent = bags[1].size; dimension.setAttribute('aria-live', 'polite');
-  let moving = false, carouselChanged = false, carouselAnimations = [], sizeRevealTimer = 0;
+  let moving = false, carouselChanged = false, carouselAnimations = [], sizeRevealTimer = 0, sizeOffsetY = 0;
   function layoutBags() {
     bags.forEach(bag => {
       const s = slot[bag.slot];
-      bag.x = s.x + (s.w - bag.w) / 2; bag.y = s.y + (s.h - bag.h) / 2;
+      bag.x = s.x + (s.w - bag.w) / 2; bag.y = s.y + (s.h - bag.h) / 2 + sizeOffsetY;
       Object.assign(bag.node.style, { left: bag.x + 'px', top: bag.y + 'px', width: bag.w + 'px', height: bag.h + 'px', zIndex: s.z, filter: 'brightness(' + s.brightness + ')' });
       if (bag.index !== 1) bag.node.style.transform = 'scale(' + (bag.slot === 1 ? 1 : .94) + ')';
     });
@@ -278,6 +340,20 @@
   layoutBags();
   const leftArrow = hit(sizes, 'Предыдущий размер', 7, 660, 80, 55, () => rotate(1), 'm-carousel-arrow');
   const rightArrow = hit(sizes, 'Следующий размер', 312, 660, 73, 55, () => rotate(-1), 'm-carousel-arrow');
+  const sizeChrome = document.createElementNS(NS, 'g');
+  const sizeSvg = sizes.querySelector('svg');
+  [...sizeSvg.children].filter(node => node.localName === 'path').forEach(node => {
+    if (node.getBBox().y >= 4400) sizeChrome.append(node);
+  });
+  sizeSvg.append(sizeChrome);
+  function layoutSizes() {
+    const center = (heroHeight + mobileHeader.offsetHeight) / 2;
+    sizeOffsetY = clamp(center / smallScale - 506.3935, -110, 40);
+    sizeChrome.setAttribute('transform', `translate(0 ${sizeOffsetY})`);
+    dimension.style.top = (348 + sizeOffsetY) + 'px';
+    leftArrow.style.top = rightArrow.style.top = (660 + sizeOffsetY) + 'px';
+    layoutBags();
+  }
   function rotate(direction) {
     if (moving || flyProgress < .99) return;
     moving = true; carouselChanged = true; clearTimeout(sizeRevealTimer);
@@ -289,7 +365,7 @@
     carouselAnimations.forEach(animation => animation.cancel()); carouselAnimations = [];
     bags.forEach((bag, i) => {
       const s = slot[bag.slot], from = before[i];
-      const tx = s.x + (s.w - bag.w) / 2, ty = s.y + (s.h - bag.h) / 2;
+      const tx = s.x + (s.w - bag.w) / 2, ty = s.y + (s.h - bag.h) / 2 + sizeOffsetY;
       const dx = from.x - tx, dy = from.y - ty;
       const arc = Math.abs(dx) > 250 ? 18 : -13;
       const scale = bag.slot === 1 ? 1 : .94;
@@ -324,12 +400,26 @@
       layoutBags(); dimension.textContent = bags[1].size;
     }
     flyProgress = p;
-    const t = ease(phase(p, 0, .86));
+    const t = ease(phase(p, 0, .8));
     const scale = 2.4566 + (1 - 2.4566) * t;
-    const x = 852.33922 + (398.205 - 852.33922) * t;
-    const y = -911.08 * (1 - t);
+    const angle = 12.588 * (1 - t), radians = angle * Math.PI / 180;
+    let x = 852.33922 + (398.205 - 852.33922) * t;
+    let y = (-911.08 + ASSEMBLE_TRIM - sizeOffsetY) * (1 - t);
+    if (p > 0 && p < 1) {
+      const bag = bags[1], rect = bag.node.getBoundingClientRect();
+      const halfW = bag.w / 2, halfH = bag.h / 2;
+      const startAngle = 12.588 * Math.PI / 180;
+      const startX = (slot[1].x + 852.33922 + 2.4566 * (-Math.cos(startAngle) * halfW - Math.sin(startAngle) * halfH)) * smallScale;
+      const startY = (4486.27 - 3293 - 911.08 + 2.4566 * (-Math.sin(startAngle) * halfW + Math.cos(startAngle) * halfH)) * smallScale;
+      const endX = (slot[1].x + halfW) * smallScale;
+      const endY = (slot[1].y + sizeOffsetY - sizes.offsetTop + halfH) * smallScale;
+      const centerX = startX + (endX - startX) * ease(phase(p, 0, .45));
+      const centerY = startY + (endY - startY) * ease(phase(p, 0, .32));
+      x = (centerX - rect.left) / smallScale - scale * (-Math.cos(radians) * halfW - Math.sin(radians) * halfH);
+      y = (centerY - rect.top) / smallScale - scale * (-Math.sin(radians) * halfW + Math.cos(radians) * halfH);
+    }
     bags[1].image.style.transformOrigin = '0 0';
-    bags[1].image.style.transform = `translate(${x}px,${y}px) rotate(${12.588 * (1 - t)}deg) scale(${-scale},${scale})`;
+    bags[1].image.style.transform = `translate(${x}px,${y}px) rotate(${angle}deg) scale(${-scale},${scale})`;
     if (!carouselChanged) bags[1].node.style.zIndex = p < .88 ? '6' : '3';
     bags[0].node.style.opacity = bags[2].node.style.opacity = phase(p, .68, .94);
     if (!moving) dimension.style.opacity = phase(p, .88, 1);
@@ -479,12 +569,12 @@
 
   function go(id) {
     const target = document.getElementById(id); if (!target) return;
-    const top = target.getBoundingClientRect().top + scrollY;
+    const top = id === 'top' ? 0 : Math.max(0, target.getBoundingClientRect().top + scrollY - (id === 'sizes' ? 0 : mobileHeader.offsetHeight));
     scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
   }
   function resizeContent() {
     const extra = Math.max(0, faq.offsetTop + faq.offsetHeight + 50 - 852);
-    board.style.height = (8562 + extra) + 'px'; content.style.height = (8562 + extra) * smallScale + 'px';
+    board.style.height = (CONTENT_HEIGHT + extra) + 'px'; content.style.height = (CONTENT_HEIGHT + extra) * smallScale + 'px';
     faqPanel.style.height = (852 + extra) + 'px';
   }
   function placePiece(piece, x, y, scale) {
@@ -497,19 +587,26 @@
     const s = width / 393;
     const textScale = Math.min(s, height / 760);
     const captionScale = Math.min(s, 1.15);
+    const headerHeight = Math.max(64, 80 * s); mobileHeader.style.height = headerHeight + 'px';
     Object.assign(stage.style, { width: width + 'px', height: height + 'px', transform: 'none' });
-    const nav = firstParts.get('nav'), title = firstParts.get('title'), picker = firstParts.get('picker');
+    const nav = firstParts.get('nav'), title = firstParts.get('title'), picker = firstParts.get('picker'), cta = firstParts.get('cta');
     placePiece(nav, nav.artBounds.x * s, nav.artBounds.y * s, s);
-    const titleTop = Math.min(162 * s, height * .19);
+    const titleTop = Math.max(headerHeight + 12 * s, Math.min(110 * s, height * .14));
     placePiece(title, (width - 393 * textScale) / 2 + title.artBounds.x * textScale, titleTop, textScale);
     const titleBottom = titleTop + title.artBounds.h * textScale;
-    const pickerTop = height - (852 - picker.artBounds.y) * captionScale;
+    const ctaTop = height - (852 - cta.artBounds.y) * captionScale;
+    cta.style.display = 'none';
+    const pickerTop = ctaTop - (cta.artBounds.y - picker.artBounds.y) * captionScale;
     placePiece(picker, picker.artBounds.x * captionScale, pickerTop, captionScale);
     const menuWidth = Math.max(44, 38 * s), menuHeight = Math.max(44, 42 * s);
     Object.assign(menuButton.style, { left: width - 26 * s - menuWidth / 2 + 'px', top: 46 * s - menuHeight / 2 + 'px', width: menuWidth + 'px', height: menuHeight + 'px' });
-    swatches.forEach((button, i) => Object.assign(button.style, { left: (101 + i * 43) * captionScale + 'px', top: pickerTop + (752 - picker.artBounds.y) * captionScale + 'px', width: 38 * captionScale + 'px', height: 55 * captionScale + 'px' }));
+    Object.assign(closeMenu.style, { left: menuButton.style.left, top: menuButton.style.top, width: menuButton.style.width, height: menuButton.style.height, right: 'auto' });
+    Object.assign(mobileHome.style, { left: 12 * s + 'px', top: 20 * s + 'px', width: 125 * s + 'px', height: 50 * s + 'px' });
+    swatches.forEach((button, i) => Object.assign(button.style, { left: 15.68 * captionScale + i * 46 + 'px', top: pickerTop + (661.715 - picker.artBounds.y) * captionScale + 'px', width: '40px', height: '40px' }));
+    const ctaInset = width * (15.9567 / 612);
+    Object.assign(heroCTA.style, { left: ctaInset + 'px', top: ctaTop + 'px', width: width - 2 * ctaInset + 'px', height: 54 * captionScale + 'px', fontSize: 15 * captionScale + 'px' });
     const sideTop = openParts.get('side-top'), heading = openParts.get('heading'), bottomHeading = openParts.get('bottom-heading'), sideBottom = openParts.get('side-bottom');
-    const sideTopY = Math.max(20 * captionScale, height * .032);
+    const sideTopY = Math.max(headerHeight + 12 * captionScale, height * .032);
     placePiece(sideTop, width - 16 * s - sideTop.artBounds.w * captionScale, sideTopY, captionScale);
     const headingTop = Math.max(sideTopY + sideTop.artBounds.h * captionScale + 22 * captionScale, Math.min(160 * s, height * .19));
     placePiece(heading, 12 * s, headingTop, textScale);
@@ -519,7 +616,7 @@
     const bottomHeadingY = sideBottomY - bottomGap - bottomHeading.artBounds.h * textScale;
     placePiece(bottomHeading, width - 16 * s - bottomHeading.artBounds.w * textScale, bottomHeadingY, textScale);
     heroLayout = { width, height, dpr: Math.min(devicePixelRatio || 1, 2),
-      firstRegion: { top: titleBottom + 8 * textScale, bottom: height - 39 * captionScale },
+      firstRegion: { top: titleBottom - 8 * textScale, bottom: ctaTop + 10 * captionScale },
       openRegion: { top: headingTop + heading.artBounds.h * textScale - 10 * textScale, bottom: bottomHeadingY + 10 * textScale }
     };
     [firstBag, openBag].forEach((layer, i) => {
@@ -539,6 +636,7 @@
     smallScale = document.documentElement.clientWidth / 393;
     heroHeight = pin.clientHeight;
     layoutHero();
+    layoutSizes();
     board.style.transform = `scale(${smallScale})`;
     resizeContent(); scheduleUpdate();
   }
@@ -546,6 +644,21 @@
   function scheduleUpdate() { if (!scheduled) { scheduled = true; requestAnimationFrame(update); } }
   function update() {
     scheduled = false;
+    updatePeopleCards();
+    const materialTop = materials.getBoundingClientRect().top;
+    const materialProgress = reduced ? 1 : ease(phase(heroHeight * .85 - materialTop, 0, heroHeight * .55));
+    materialBag.setAttribute('transform', 'translate(' + 160 * (1 - materialProgress) + ' 0)');
+    materialBag.style.opacity = String(materialProgress);
+    const headerMid = mobileHeader.offsetHeight / 2;
+    const storyMatrix = storyDarkShape && storyDarkShape.getScreenCTM();
+    const overStoryDark = storyMatrix && storyDarkShape.isPointInFill(
+      new DOMPoint(pin.clientWidth / 2, headerMid).matrixTransform(storyMatrix.inverse())
+    );
+    const overDark = overStoryDark || [...board.querySelectorAll('.m-dark'), footer].some(section => {
+      const bounds = section.getBoundingClientRect();
+      return bounds.top <= headerMid && bounds.bottom > headerMid;
+    });
+    mobileHeader.classList.toggle('is-dark', overDark);
     const heroRect = hero.getBoundingClientRect();
     heroProgress = phase(-heroRect.top, 0, hero.offsetHeight - heroHeight);
     desiredFrame = Math.round(phase(heroProgress * 1.4, .09, .78) * (FRAME_COUNT - 1));

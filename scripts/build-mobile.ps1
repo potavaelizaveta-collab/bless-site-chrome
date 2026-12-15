@@ -19,9 +19,13 @@ function Add-Art($name,$x,$y,$w,$h,$nodes){
  $svg=[regex]::Replace($svg,'(href)="#([^"]+)"', {param($m) 'href="#'+$prefix+$m.Groups[2].Value+'"'})
  $script:arts[$name]=$svg
 }
-$c=@($groups[0].ChildNodes)
-Add-Art 'hero-bag' 0 0 393 852 @($c[1])
-Add-Art 'hero-ui' 0 0 393 852 @($c | Select-Object -Skip 2)
+$originalDefMap=$defMap
+$heroDoc=[xml][IO.File]::ReadAllText((Join-Path $projectRoot 'mobile/hero-source.svg'))
+$defMap=@{};foreach($node in $heroDoc.DocumentElement.defs.ChildNodes){if($node.id){$defMap[$node.id]=$node.OuterXml}}
+$c=@($heroDoc.DocumentElement.g.ChildNodes)
+Add-Art 'hero-bag' 0 0 393 852 @($c[3])
+Add-Art 'hero-ui' 0 0 393 852 (@($c[1..2])+$c[4..($c.Count-1)])
+$defMap=$originalDefMap
 $c=@($groups[1].ChildNodes)
 Add-Art 'open-bag' 0 852 393 852 @($c[1])
 Add-Art 'open-ui' 0 852 393 852 @($c | Select-Object -Skip 2)

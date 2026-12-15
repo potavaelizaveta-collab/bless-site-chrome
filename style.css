@@ -22,7 +22,6 @@ a{color:inherit;text-decoration:none}
 .page{position:relative;overflow:hidden;background:var(--cream)}
 .pst{position:absolute;left:0;top:0;width:1440px;transform:scale(var(--k));transform-origin:0 0}
 .pst>img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none}
-.anchor{position:absolute;left:0;width:1px;height:1px}
 /* карусель размеров */
 .bag{position:absolute;max-width:none;cursor:pointer;will-change:left,top,width,filter}
 .dims{position:absolute;width:152px;text-align:center;color:var(--cream);font-size:20.6px;line-height:21px;letter-spacing:.06em;white-space:nowrap}
@@ -100,9 +99,20 @@ a{color:inherit;text-decoration:none}
 .desktop-footer{position:relative;display:block;width:100%;background:#000;color:#fff;overflow:hidden}
 .desktop-footer-art{display:block;width:100%;height:auto;max-width:none;user-select:none}
 .footer-accessible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.anchor{position:absolute;left:0;width:1px;height:1px}
 .desktop-footer-link{position:absolute;display:block;color:#fff;background:transparent}
 .desktop-footer-link:focus-visible{outline:1px solid #fff;outline-offset:4px}
 .footer-email{left:2.15%;top:17.2%;width:14.8%;height:3.5%}
 .footer-about{left:60.35%;top:20.55%;width:7.5%;height:3.6%}
 @media(max-width:767px){.desktop-footer{display:none}}
+
+.footer-social{position:absolute;display:flex;align-items:center;color:#fff;text-decoration:none;cursor:pointer;font-family:Arimo,"Helvetica Neue",Arial,sans-serif;font-size:calc(21px * var(--k));line-height:1.2;white-space:nowrap;z-index:2}
+.footer-social:focus-visible{outline:1px solid #fff;outline-offset:3px}
+.footer-social-instagram{left:31.25%;top:17.1%;width:11%;height:4.2%;background:#000}
+.footer-social-vk{left:31.25%;top:21%;width:11%;height:3.8%}
+.footer-social-dzen{left:31.25%;top:24.4%;width:8%;height:4%}
+.footer-social-mobile{left:52.67%;font-size:calc(15 * 100vw / 393)}
+.footer-social-mobile.footer-social-instagram{top:17.7%;width:35%;height:2.9%}
+.footer-social-mobile.footer-social-vk{top:20.8%;width:35%;height:3.1%}
+.footer-social-mobile.footer-social-dzen{top:24.2%;width:25%;height:3.1%}
 
