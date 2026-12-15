@@ -14,8 +14,10 @@
   .m-hero-frame{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;pointer-events:none}
   .m-first-ui,.m-open-ui{z-index:4}
   .m-hero-bag{z-index:8}
+  .m-first-ui{z-index:9}
   .m-open-ui{opacity:0}
   .m-hero-controls,.m-open-controls{position:absolute;inset:0;z-index:7;pointer-events:none}
+  .m-hero-controls{z-index:10}
   .m-open-controls{opacity:0;pointer-events:none}
   .m-video-source{position:absolute;width:1px;height:1px;opacity:.001;pointer-events:none}
   .m-hit{position:absolute;display:block;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
