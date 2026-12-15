@@ -1,7 +1,7 @@
 (function () {
   const mobile = matchMedia('(max-width: 767px)').matches;
   const sources = mobile
-    ? ['mobile/art.js', 'mobile/hero-bounds.js?v=elements4', 'mobile.js?v=elements4']
+    ? ['mobile/art.js', 'mobile/hero-bounds.js?v=elements4', 'mobile.js?v=mobile-footer1']
     : ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', 'local-data.js', 'app.js?v=footer1'];
   function load(index) {
     if (index >= sources.length) return;

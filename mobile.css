@@ -67,5 +67,11 @@
   .m-faq-item.is-open .m-chevron{transform:rotate(135deg)}
   .m-faq-answer{height:0;overflow:hidden;transition:height .4s cubic-bezier(.22,1,.36,1)}
   .m-faq-answer p{margin:0;padding:0 15px 20px;font-size:15px;line-height:22px;letter-spacing:.02em}
+  .m-footer{position:relative;display:block;width:100%;overflow:hidden;background:#000;color:#fff}
+  .m-footer-art{display:block;width:100%;height:auto;max-width:none;user-select:none}
+  .m-footer-link{position:absolute;display:block;color:#fff;background:transparent;-webkit-tap-highlight-color:transparent}
+  .m-footer-link:focus-visible{outline:1px solid #fff;outline-offset:3px}
+  .m-footer-email{left:3.8%;top:17.2%;width:35%;height:4%}
+  .m-footer-about{left:3.8%;top:42.65%;width:27%;height:3.2%}
   @media(prefers-reduced-motion:reduce){.m-person-photo,.m-person-front,.m-swatch,.m-size-label,.m-faq-answer,.m-chevron{transition:none}.m-pocket::after{animation:none}}
 }

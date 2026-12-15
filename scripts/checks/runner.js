@@ -19,6 +19,7 @@
   }
   if(scenario==='video'||scenario==='open')scrollTo(0,(document.querySelector('.m-hero-scroll').offsetHeight-innerHeight)*(scenario==='video'?.45:.99));
   else if(['sizes','sizes-after','people','people-open','form','faq','faq-open'].includes(scenario))document.getElementById(scenario.startsWith('sizes')?'sizes':scenario.startsWith('people')?'about':scenario.startsWith('faq')?'faq':'form').scrollIntoView();
+  if(scenario==='footer')document.getElementById('mobile-footer').scrollIntoView();
   mobile.update();await wait(1100);mobile.update();
   if(scenario==='sizes-after'){mobile.rotate(-1);await wait(1400)}
   if(scenario==='people-open'){document.querySelector('.m-person-front').click();await wait(800)}
@@ -34,7 +35,7 @@
    }
    mobile.rotate(-1);await wait(1300);report.carousel=mobile.bags.map(b=>b.slot);
    document.getElementById('form').scrollIntoView();const form=document.querySelector('.m-form');form.requestSubmit();report.invalid=form.querySelector('input').getAttribute('aria-invalid');
-   const b=document.querySelector('.m-faq-question');b.click();await wait(450);report.faq=b.getAttribute('aria-expanded');report.pageHeight=document.documentElement.scrollHeight;
+   const b=document.querySelector('.m-faq-question');b.click();await wait(450);report.faq=b.getAttribute('aria-expanded');report.pageHeight=document.documentElement.scrollHeight;const footer=document.getElementById("mobile-footer"),footerImage=footer.querySelector("img");report.footer={width:footer.getBoundingClientRect().width,height:footer.getBoundingClientRect().height,loaded:footerImage.complete&&footerImage.naturalWidth===393,afterContent:Math.round(footer.getBoundingClientRect().top-document.getElementById("app").getBoundingClientRect().bottom),socialLinks:footer.querySelectorAll("a[href^=https]").length};
    document.querySelector('.m-person-front').click();report.photo=document.querySelector('.m-person').classList.contains('is-open');
    finish(report);
   }

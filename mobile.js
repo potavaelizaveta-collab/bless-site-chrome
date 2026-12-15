@@ -234,6 +234,16 @@
     body.addEventListener('transitionend', resizeContent);
   });
 
+  // The mobile footer has its own supplied vector layout and follows the FAQ.
+  const footer = el('footer', 'm-footer'); footer.id = 'mobile-footer';
+  footer.setAttribute('aria-label', 'Контакты BLESS');
+  footer.innerHTML = '<img class="m-footer-art" src="mobile/footer.svg" width="393" height="852" alt="" aria-hidden="true" draggable="false">'
+    + '<div class="footer-accessible"><h2>Контакты</h2><p>+7 (900) 000-00-00</p><h2>Социальные сети</h2><ul><li>Telegram</li><li>ВКонтакте</li><li>Дзен</li></ul><h2>Информация</h2><p>Доставка и возврат</p><p>©BLESS, 2026</p></div>'
+    + '<a class="m-footer-link m-footer-email" href="mailto:hello@bless.studio" aria-label="Написать на hello@bless.studio"></a>'
+    + '<a class="m-footer-link m-footer-about" href="#about" aria-label="О бренде"></a>';
+  footer.querySelector('.m-footer-about').onclick = e => { e.preventDefault(); go('about'); };
+  root.after(footer);
+
   // The same image flies into the size carousel and remains its center item.
   const slot = [
     { x: -113.579, y: 4512.27 - baseY, w: 315.407, h: 261.58, brightness: .31, z: 2 },
