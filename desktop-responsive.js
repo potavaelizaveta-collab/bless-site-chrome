@@ -5,6 +5,26 @@
   const mix = (a, b, t) => a + (b - a) * t;
   let serial = 0;
 
+  function pruneDefinitions(svg) {
+    const body = svg.cloneNode(true);
+    body.querySelectorAll('defs,mask,clipPath,pattern,symbol').forEach(node => node.remove());
+    const definitions = new Map([...svg.querySelectorAll('[id]')].map(node => [node.id, node]));
+    const required = new Set(), pending = [];
+    const references = text => {
+      for (const match of text.matchAll(/(?:url\(#|href="#)([^)"\s]+)/g)) pending.push(match[1]);
+    };
+    references(body.outerHTML);
+    while (pending.length) {
+      const id = pending.pop();
+      if (required.has(id)) continue;
+      required.add(id);
+      const node = definitions.get(id); if (node) references(node.outerHTML);
+    }
+    const needed = node => required.has(node.id) || [...node.querySelectorAll('[id]')].some(child => required.has(child.id));
+    svg.querySelectorAll('defs').forEach(defs => [...defs.children].forEach(node => { if (node.id && !needed(node)) node.remove(); }));
+    svg.querySelectorAll('mask,clipPath,pattern,symbol').forEach(node => { if (node.id && !needed(node)) node.remove(); });
+  }
+
   // Keep the SVG letters, but give each line, caption and control its own box.
   function vectorParts(markup, name) {
     const probe = document.createElement('div');
@@ -23,18 +43,22 @@
       return { node, index, box };
     }).filter(({ box: b }) => b.w > 0 && b.h > 0);
     const groups = [];
+    let paintBand = 0;
     for (const item of items) {
       const b = item.box;
-      const background = b.w >= +svg.getAttribute('width') * .94 && b.h > 500;
-      let key = background ? 'background-' + item.index : '';
+      const photo = (item.node.getAttribute('fill') || '').startsWith('url(');
+      const logo = name === 'footer' && item.node.localName === 'path' && b.w > 1000 && b.h > 200;
+      const background = !photo && !logo && b.w >= +svg.getAttribute('width') * .94 && b.h > 500;
+      if (photo || background) paintBand++;
+      let key = logo ? 'footer-logo' : photo ? 'photo-' + item.index : background ? 'background-' + item.index : '';
       if (name === 's1-nav') key = b.y > 700 ? 'bottom-cta' : b.x < 220 ? 'brand' : b.x > 1200 ? 'top-cta' : 'navigation';
       if (key) {
         let group = groups.find(g => g.key === key);
-        if (!group) groups.push(group = { key, items: [], background });
+        if (!group) groups.push(group = { key, items: [], background, photo, logo });
         group.items.push(item);
       } else {
-        let group = groups.find(g => !g.key && !g.background && b.y < g.bottom + 5 && b.y + b.h > g.top - 5);
-        if (!group) groups.push(group = { key: '', items: [], top: b.y, bottom: b.y + b.h });
+        let group = groups.find(g => !g.key && !g.background && g.band === paintBand && b.y < g.bottom + 5 && b.y + b.h > g.top - 5);
+        if (!group) groups.push(group = { key: '', band: paintBand, items: [], top: b.y, bottom: b.y + b.h });
         group.items.push(item);
         group.top = Math.min(group.top, b.y); group.bottom = Math.max(group.bottom, b.y + b.h);
       }
@@ -49,6 +73,7 @@
         if (!included.has(+node.getAttribute('data-layout-leaf'))) node.remove();
         else node.removeAttribute('data-layout-leaf');
       });
+      pruneDefinitions(copy);
       copy.setAttribute('viewBox', `${vb.x + x} ${vb.y + y} ${w} ${h}`);
       copy.setAttribute('width', w); copy.setAttribute('height', h);
       copy.setAttribute('aria-hidden', 'true');
@@ -56,7 +81,7 @@
       const html = copy.outerHTML.replace(/id="([^"]+)"/g, (_, id) => `id="${prefix}${id}"`)
         .replace(/url\(#([^)]+)\)/g, (_, id) => `url(#${prefix}${id})`)
         .replace(/href="#([^"]+)"/g, (_, id) => `href="#${prefix}${id}"`);
-      return { x, y, w, h, html, key: group.key, background: group.background };
+      return { x, y, w, h, html, key: group.key, background: group.background, photo: group.photo, logo: group.logo, order: Math.min(...group.items.map(item => item.index)) };
     });
     probe.remove();
     return result;
@@ -72,7 +97,7 @@
       ['form', 7491, 8301], ['faq', 8301, 9111]
     ].map(([id, start, end]) => ({ id, start: start - Y0, length: end - start, top: 0, height: 0 }));
     let width = innerWidth, height = scene.clientHeight, k = 1;
-    const reveals = [], parallaxes = [];
+    const reveals = [];
     sections.forEach(section => {
       if (!document.getElementById(section.id)) {
         const anchor = document.createElement('div'); anchor.id = section.id; anchor.className = 'anchor'; pst.append(anchor);
@@ -98,6 +123,7 @@
       const parts = vectorParts(art[(hero ? 'layers/' : 'a/') + name + '.svg'], name);
       source.classList.add('desktop-layout-source');
       parts.forEach(part => {
+        if (!hero && (name === 'v31' || (name === 'v30' && y + part.y >= 7491 - Y0))) return;
         const mirrored = hero || ['v11', 'v17', 'v19'].includes(name);
         const wrapper = component(parent, part, source, mirrored);
         const record = { wrapper, motion: wrapper.firstElementChild, source, mirrored, ...part, x: x + part.x, y: y + part.y, name: hero && name === 's1-nav' ? part.key : name };
@@ -123,9 +149,11 @@
     swrap.parentElement.style.zIndex = '13';
 
     const sourceImages = [...pst.querySelectorAll(':scope > img')];
+    const replacedStory = new Set(['v0', 'p1', 'p2', 'p3', 'p4', 'v5']);
     for (const source of sourceImages) {
       if (source.classList.contains('bag')) continue;
       const layer = L[+source.style.zIndex]; if (!layer) continue;
+      if (replacedStory.has(layer.n) || ['p13', 'p14', 'p15', 'p24', 'p25', 'p26'].includes(layer.n)) { source.hidden = true; source.classList.add('desktop-layout-source'); continue; }
       source.dataset.layoutName = layer.n;
       if (layer.k === 'v') addVector(source, layer.n, layer.x, layer.y - Y0, pst, false);
       else {
@@ -134,15 +162,46 @@
         source.style.left = source.style.top = '0px';
       }
     }
+    // One clipped artwork crosses both sections, so no separately scaled crop can form a seam.
+    const joinedBags = document.createElement('div');
+    joinedBags.className = 'desktop-component';
+    joinedBags.style.zIndex = '16';
+    joinedBags.innerHTML = window.BLESS_DESKTOP_BAGS_ART;
+    joinedBags.firstElementChild.style.cssText = 'display:block;width:100%;height:100%';
+    pst.append(joinedBags);
     // Responsive backgrounds cover the sections; their lettering remains separate vectors.
     const background = document.createElement('div'); background.className = 'desktop-dark-sections';
     pst.prepend(background);
     const storyBackground = document.createElement('div'); storyBackground.className = 'desktop-story-dark'; pst.prepend(storyBackground);
+    storyBackground.style.clipPath = 'none';
+    const storyScene = document.createElement('div'); storyScene.className = 'desktop-story-scene'; pst.append(storyScene);
+    const storyParts = vectorParts(window.BLESS_DESKTOP_STORY_ART, 'story-reference');
+    const storySource = document.createElement('span'); storySource.dataset.layoutName = 'story-reference';
+    storyParts.forEach(part => {
+      if (part.background) {
+        const layer = document.createElement('div'); layer.innerHTML = part.html;
+        const svg = layer.firstElementChild;
+        svg.setAttribute('viewBox', '0 0 1440 1728'); svg.setAttribute('preserveAspectRatio', 'none');
+        svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+        storyBackground.append(svg);
+      } else {
+        const wrapper = component(storyScene, part, storySource, false);
+        wrapper.style.zIndex = part.order + 1;
+        wrapper.dataset.storyPhoto = String(!!part.photo);
+        records.push({ wrapper, motion: wrapper.firstElementChild, ...part, name: part.photo ? 'story-photo' : 'story-copy', storyPart: true });
+      }
+    });
+    const formSource = document.createElement('span'); formSource.dataset.layoutName = 'form-reference'; formSource.style.zIndex = '32';
+    vectorParts(window.BLESS_DESKTOP_FORM_ART, 'form-reference').filter(part => !part.background && part.y < 596).forEach(part => {
+      const wrapper = component(pst, part, formSource, false);
+      records.push({ wrapper, motion: wrapper.firstElementChild, ...part, name: 'form-copy', formCopy: true });
+    });
     const oldBlack = [...pst.children].find(n => n !== background && n.style.background === 'rgb(0, 0, 0)');
     if (oldBlack) oldBlack.hidden = true;
 
     const carousel = document.createElement('div'); carousel.className = 'desktop-component desktop-carousel';
-    carousel.style.zIndex = '10'; pst.append(carousel);
+    const carouselClip = document.createElement('div'); carouselClip.className = 'desktop-carousel-clip';
+    pst.append(carouselClip); carouselClip.append(carousel); carousel.style.zIndex = '10';
     bags.forEach(b => carousel.append(b.im)); carousel.append(ui);
     const carouselLayers = records.filter(r => r.name === 'v11');
     // Keep the corner marks attached to the same image geometry as the carousel.
@@ -151,6 +210,9 @@
       const r = { wrapper: box(pst, node), motion: node, x: parseFloat(node.style.left), y: parseFloat(node.style.top), w: 397, h: 546, card: true };
       node.style.left = node.style.top = '0px'; records.push(r); return r;
     });
+    form.querySelector('label').classList.add('desktop-svg-label');
+    form.querySelector('input').style.height = '55px';
+    Object.assign(form.querySelector('button').style, { height: '55px', marginTop: '19px' });
     const formWrapper = box(pst, form), formY = parseFloat(form.style.top);
     form.style.left = form.style.top = '0px';
     records.push({ wrapper: formWrapper, x: 316, y: formY, w: 534, h: 260, form: true });
@@ -182,20 +244,22 @@
       heroRecords.forEach(record => {
         if (record.hit) record.wrapper.style.visibility = firstInteractive ? '' : 'hidden';
       });
+      const flight = getFlight();
+      const bounds = trg.getBoundingClientRect();
+      const progress = ctx.reduce ? 1 : clamp(-bounds.top / bounds.height, 0, 1);
+      if (flight && !ctx.reduce) flight.progress(progress);
       mirrorRecords.forEach(({ source, motion }) => {
         motion.style.opacity = source.style.opacity || '1';
         motion.style.visibility = source.style.visibility;
         motion.style.transform = source.style.transform;
         motion.style.filter = source.style.filter;
       });
-      const flight = getFlight();
-      const bounds = trg.getBoundingClientRect();
-      const progress = ctx.reduce ? 1 : clamp(-bounds.top / bounds.height, 0, 1);
-      if (flight && !ctx.reduce) flight.progress(progress);
       const sizeSection = sections[2];
       const endOffset = sizeSection.top + sizeSection.height / 2 - (sizeSection.start + 405) * k;
       const startOffset = mappedY(3348 - Y0) - (3348 - Y0) * k;
-      carousel.style.top = mix(startOffset, endOffset, Math.min(1, progress / .86)) + 'px';
+      const settle = clamp(progress / .86, 0, 1);
+      const handleInset = 110 * k * (1 - settle * settle * (3 - 2 * settle));
+      carousel.style.top = (mix(startOffset, endOffset, settle) + handleInset) + 'px';
       reveals.forEach(entry => {
         if (entry.done) return;
         const bounds = entry.wrapper.getBoundingClientRect();
@@ -203,11 +267,6 @@
           entry.done = true;
           gsap.to(entry.target, { opacity: 1, y: 0, duration: .9, ease: 'power3.out', overwrite: true });
         }
-      });
-      parallaxes.forEach(entry => {
-        const bounds = entry.wrapper.getBoundingClientRect();
-        const progress = clamp((height - bounds.top) / (height + bounds.height), 0, 1);
-        entry.target.style.transform = `translateY(${mix(-26, 26, progress)}px)`;
       });
     }
     gsap.ticker.add(mirror);
@@ -230,10 +289,9 @@
         const target = r.motion || r.image;
         if (!target) return;
         gsap.set(target, { clearProps: 'opacity,transform,filter,visibility' });
-        if (ctx.reduce || noReveal.has(r.name)) return;
+        if (ctx.reduce || r.photo || noReveal.has(r.name)) return;
         if (r.image) {
-          if (!['p1', 'p3'].includes(r.name)) return;
-          parallaxes.push({ wrapper: r.wrapper, target });
+          return;
         } else {
           gsap.set(target, { opacity: 0, y: 40 });
           reveals.push({ wrapper: r.wrapper, target, done: false });
@@ -247,8 +305,9 @@
       width = scene.clientWidth; height = scene.clientHeight;
       Object.assign(stage.style, { width: width + 'px', height: height + 'px', transform: 'none' });
       const textScale = Math.min(width / 1440, 1.15);
-      const bagScale = Math.min(width / 1440, height / 810);
-      const bagX = (width - 1440 * bagScale) / 2, bagY = height - 810 * bagScale;
+      // Overscan the shared footage/stills so zooming never exposes a frame edge.
+      const bagScale = Math.max(width / 1440, height / 810) * 1.08;
+      const bagX = (width - 1440 * bagScale) / 2, bagY = (height - 810 * bagScale) / 2;
       heroRecords.forEach(r => {
         let scale = textScale, x = r.x * scale, y = r.y * scale;
         if (r.bitmap) { scale = bagScale; x = bagX; y = bagY; }
@@ -291,8 +350,36 @@
         top += section.height;
       });
       Object.assign(pst.style, { width: width + 'px', transform: 'none' });
+      pst.style.setProperty('--desktop-dark-start', (sections[1].top - 3) + 'px');
+      pst.style.setProperty('--desktop-dark-end', sections[4].top + 'px');
+      Object.assign(joinedBags.style, { left: ((width - 1440 * k) / 2) + 'px', top: (sections[4].top - 462 * k) + 'px', width: (1440 * k) + 'px', height: (595 * k) + 'px' });
+      const formSection = sections[6];
+      const formBodyScale = clamp(k, .85, 1.05);
+      const formHeadings = records.filter(part => part.formCopy && part.y < 320);
+      const headingMin = Math.min(...formHeadings.map(part => part.y));
+      const headingMax = Math.max(...formHeadings.map(part => part.y + part.h));
+      const paragraphs = records.filter(part => part.formCopy && part.y >= 320 && part.y < 520);
+      const paragraphMin = Math.min(...paragraphs.map(part => part.y));
+      const paragraphHeight = Math.max(...paragraphs.map(part => part.y + part.h)) - paragraphMin;
+      const labelMin = Math.min(...records.filter(part => part.formCopy && part.y >= 520).map(part => part.y));
+      const labelTop = formSection.height - (810 - labelMin) * formBodyScale;
+      const paragraphMaxTop = labelTop - (24 + paragraphHeight) * formBodyScale;
+      const formHeadingTop = Math.min(headingMin * k, Math.max(48, paragraphMaxTop - 32 - (headingMax - headingMin) * k));
+      const formHeadingScale = Math.min(k, (paragraphMaxTop - 32 - formHeadingTop) / (headingMax - headingMin));
+      const paragraphTop = clamp(formSection.height - (810 - paragraphMin) * formBodyScale, formHeadingTop + (headingMax - headingMin) * formHeadingScale + 32, paragraphMaxTop);
       records.forEach(r => {
         if (r.background) { r.wrapper.hidden = true; return; }
+        if (r.formCopy) {
+          const heading = r.y < 320, scale = heading ? formHeadingScale : formBodyScale;
+          const x = width / 2 + (r.x - 720) * scale;
+          const y = formSection.top + (heading ? formHeadingTop + (r.y - headingMin) * scale : r.y < 520 ? paragraphTop + (r.y - paragraphMin) * scale : formSection.height - (810 - r.y) * scale);
+          position(r, x, y, scale);
+          return;
+        }
+        if (r.storyPart) {
+          position(r, (width - 1440 * k) / 2 + r.x * k, r.y * k, k);
+          return;
+        }
         const section = sectionFor(r.y + (r.card ? 0 : r.h / 2));
         let scale = Math.min(k, (width - 2 * margin) / r.w);
         if (r.card) scale = Math.min(1.05, (width - 2 * margin - 48) / (3 * 397));
@@ -308,10 +395,9 @@
           y = sections[5].top + Math.min(294 * k, sections[5].height - r.h * scale - 48);
         }
         if (r.form) {
-          const caption = records.find(part => part.name === 'v31' && part.w < 500);
-          if (caption) x = width * ((caption.x + caption.w / 2) / 1440) - caption.w * k / 2;
-          scale = Math.min(1.1, (width - margin - x) / 534);
-          y = sections[6].top + sections[6].height - 260 * scale - 56;
+          scale = formBodyScale;
+          x = (width - 534 * scale) / 2;
+          y = formSection.top + formSection.height - (810 - 596) * scale;
         }
         if (['p1', 'p2', 'p3', 'p4'].includes(r.name)) {
           scale = k;
@@ -332,8 +418,9 @@
       });
       Object.assign(carousel.style, { left: (width - 1440 * k) / 2 + 'px', width: '1440px', height: '0px', transform: `scale(${k})` });
       // The bag remains one element while it flies into the resize carousel.
-      Object.assign(background.style, { top: sections[1].top + 'px', height: sections[4].top - sections[1].top + 'px' });
-      Object.assign(storyBackground.style, { top: sections[0].top + 756 / 1728 * sections[0].height + 'px', height: 972 / 1728 * sections[0].height + 'px' });
+      Object.assign(background.style, { top: (sections[1].top - 3) + 'px', height: (sections[4].top - sections[1].top + 3) + 'px' });
+      Object.assign(storyScene.style, { top: sections[0].top + 'px', height: sections[0].height + 'px' });
+      Object.assign(storyBackground.style, { top: sections[0].top + 'px', height: sections[0].height + 'px' });
       pst.querySelectorAll(':scope > .anchor').forEach(anchor => {
         const section = sections.find(s => s.id === anchor.id);
         if (section) anchor.style.top = section.top + 'px';
@@ -342,12 +429,13 @@
       Object.assign(faq.style, { left: margin + 'px', top: sections[7].top + Math.min(484 * k, sections[7].height * .58) + 'px', width: width - 2 * margin + 'px' });
       const total = Math.max(top, faq.offsetTop + faq.offsetHeight + 64);
       pst.style.height = page.style.height = total + 'px';
+      Object.assign(carouselClip.style, { height: total + 'px', clipPath: `inset(${sections[1].top}px 0 0 0)` });
       const footerHeight = Math.max(600, Math.min(900, 759 * k));
       footer.style.height = footerHeight + 'px';
       footerRecords.forEach(r => {
         if (r.background) { r.wrapper.hidden = true; return; }
-        const scale = Math.min(k, (width - 2 * margin) / r.w);
-        const x = width * ((r.x + r.w / 2) / 1440) - r.w * scale / 2;
+        const scale = r.logo ? width / 1440 : Math.min(k, (width - 2 * margin) / r.w);
+        const x = r.logo ? r.x * scale : width * ((r.x + r.w / 2) / 1440) - r.w * scale / 2;
         const y = r.y + r.h / 2 > 500 ? footerHeight - (759 - r.y) * scale : r.y * scale;
         position(r, x, y, scale);
       });

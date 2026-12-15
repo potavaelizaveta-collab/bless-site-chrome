@@ -13,7 +13,7 @@ const lay=(id,z)=>`<img class="layer" data-l="${id}" src="${A('layers/'+id+'.svg
 const hits=[['Конструктор','assemble',448,28,136,30],['Магазин','colors',628,28,92,30],['О нас','about',764,28,64,30],['Материалы','materials',872,28,120,30],['Оставить заявку','form',1219,24,189,41],['Оставить заявку','form',626,746,188,40]]
 const MARKS=[[987,403,'\u041e\u0442\u0441\u0435\u043a \u0434\u043b\u044f \u0431\u043b\u0435\u0441\u043a\u0430 \u0434\u043b\u044f \u0433\u0443\u0431'],[688.5,259.5,'Карман для телефона'],[870.5,338.5,'Карман для денег'],[796.5,226.5,'Карман для ключей']]
 const SW=[['Белый',546],['Синий',624],['Чёрный',700]]
-stage.innerHTML=`<img class="layer" data-r="bag1" src="${A('s1-bag.webp')}" alt="" style="z-index:1"><canvas class="layer" data-r="canvas" style="z-index:2;opacity:0"></canvas><img class="layer" data-r="bag2" src="${A('s2-bag.webp')}" alt="" style="z-index:3;opacity:0"><img class="layer" data-r="objs" src="${A('s2-objs.webp')}" alt="" style="z-index:3;opacity:0">`+S1.map(i=>lay(i,4)).join('')+S2.map(i=>i==='s2-plus'?`<div class="layer marks" data-l="s2-plus" style="z-index:7">${MARKS.map(([x,y,t])=>`<button class="mk" style="left:${x-11.5}px;top:${y-11.5}px" aria-label="${t}"><i></i><i class="d"></i><b></b><span class="tip">${t}</span></button>`).join('')}</div>`:lay(i,5)).join('')+
+stage.innerHTML=`<img class="layer" data-r="bag1" src="${A('s1-bag.webp')}" alt="" style="z-index:1"><canvas class="layer" data-r="canvas" style="z-index:2;opacity:0"></canvas><img class="layer" data-r="bag2" src="${A('s2-bag.webp')}" alt="" style="z-index:3;opacity:0;clip-path:polygon(0 0,100% 0,100% 73%,81.5% 73%,81.5% 83%,100% 83%,100% 100%,0 100%)"><img class="layer" data-r="objs" hidden src="${A('s2-objs.webp')}" alt="" style="display:none!important;z-index:3;opacity:0">`+S1.map(i=>lay(i,4)).join('')+S2.map(i=>i==='s2-plus'?`<div class="layer marks" data-l="s2-plus" style="z-index:7">${MARKS.map(([x,y,t])=>`<button class="mk" style="left:${x-11.5}px;top:${y-11.5}px" aria-label="${t}"><i></i><i class="d"></i><b></b><span class="tip">${t}</span></button>`).join('')}</div>`:lay(i,5)).join('')+
  `<div class="hits" data-r="hits">`+hits.map(([t,id,x,y,w,h])=>`<a class="hit" href="#${id}" data-go="${id}" aria-label="${t}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></a>`).join('')+`<div class="swrap" data-r="swrap">`+SW.map(([t,y])=>`<button class="sw" aria-pressed="false" aria-label="Цвет: ${t}" style="top:${y}px"></button>`).join('')+`</div></div>`
 const menuLinks=[...stage.querySelectorAll('.hit')].filter(link=>link.dataset.go!=='form');
 menuLinks.forEach(link=>{
@@ -96,7 +96,7 @@ IN('s2-h1',.86,.94);IN('s2-h2',.88,.96);IN('s2-plus',.91,.96);IN('s2-sideL',.94,
 /* ═══ СТРАНИЦА: экраны 3–10 ═══ */
 const page=$('div','page'), pst=$('div','pst'); page.append(pst); root.append(page)
 const L=window.LAYERS, idx=n=>L.findIndex(l=>l.n===n)
-const skip=new Set(['p7','p8','p10','v9','p18','p20','p21']), noFx=new Set(['v11','v17','v19','p13','p14','p15','v23','p24','p25','p26','p27','v28','v29','v30'])
+const skip=new Set(['v0','p1','p2','p3','p4','v5','p7','p8','p10','v9','p18','p20','p21']), noFx=new Set(['v11','v17','v19','p13','p14','p15','v23','p24','p25','p26','p27','v28','v29','v30'])
 const place=(e,x,y,w,h)=>{e.style.left=x+'px';e.style.top=(y-Y0)+'px';if(w)e.style.width=w+'px';if(h)e.style.height=h+'px'}
 L.forEach((l,i)=>{if(skip.has(l.n))return
   const im=new Image();im.alt='';im.draggable=false;im.src=A('a/'+l.n+(l.k==='p'?'.webp':'.svg'));place(im,l.x,l.y,l.w,l.h);im.style.zIndex=i;pst.append(im)
@@ -170,7 +170,7 @@ if(!REDUCE){
 
   const t2=gsap.timeline({defaults:{ease:'none'},scrollTrigger:{trigger:trg,start:'top top',end:'bottom top',scrub:true,invalidateOnRefresh:true}})
   t2.to(bagEl,{x:BT.tx+588,y:BT.ty-2896,rotation:BT.rot,scale:BT.scale,duration:.86,ease:'power2.inOut'},0)
-    .to(el4,{opacity:0,y:-36,duration:.3},.02)
+    .fromTo(el4,{opacity:1,y:0},{opacity:0,y:-36,duration:.3},.02)
     .fromTo(bags[0].im,{opacity:0,x:-140},{opacity:1,x:0,duration:.24,ease:'power2.out'},.72)
     .fromTo(bags[2].im,{opacity:0,x:140},{opacity:1,x:0,duration:.24,ease:'power2.out'},.72)
     .fromTo(el5,{opacity:0,y:34},{opacity:1,y:0,duration:.26,ease:'power2.out'},.76)

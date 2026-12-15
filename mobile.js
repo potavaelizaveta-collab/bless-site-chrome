@@ -3,7 +3,11 @@
   const breakpoint = matchMedia('(max-width: 767px)');
   if (!breakpoint.matches) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const art = window.BLESS_MOBILE_ART;
+  const art = Object.assign(window.BLESS_MOBILE_ART, window.BLESS_MOBILE_OPEN_ART, window.BLESS_MOBILE_END_ART);
+  const openRatio = 610.219 / 660.71;
+  const openShiftX = -51.958 + 72.6807 * openRatio, openShiftY = 57 - 101 * openRatio;
+  const originalOpenBounds = window.BLESS_HERO_STILL_BOUNDS[1];
+  const openBounds = [originalOpenBounds[0] * openRatio + openShiftX, originalOpenBounds[1] * openRatio + openShiftY, originalOpenBounds[2] * openRatio, originalOpenBounds[3] * openRatio];
   const root = document.getElementById('app');
   const NS = 'http://www.w3.org/2000/svg';
   const XLINK = 'http://www.w3.org/1999/xlink';
@@ -47,9 +51,9 @@
   const frameCtx = frame.getContext('2d', { willReadFrequently: true });
   const sprite = document.createElement('canvas'); sprite.width = 676; sprite.height = 1356;
   const spriteCtx = sprite.getContext('2d');
-  const openBag = svgArt('open-bag', stage, 'm-open-bag');
+  const openBag = svgArt('open-compact-bag', stage, 'm-open-bag');
   const firstUI = svgArt('hero-ui', stage, 'm-first-ui');
-  const openUI = svgArt('open-ui', stage, 'm-open-ui');
+  const openUI = svgArt('open-compact-ui', stage, 'm-open-ui');
   const heroControls = el('div', 'm-hero-controls', stage);
   const openControls = el('div', 'm-open-controls', stage);
   // Use pre-rendered images, exactly like the desktop scroll sequence.
@@ -62,7 +66,7 @@
   let heroLayout = null, geometryVersion = 0, paintedGeometry = -1;
 
   // Reuse the artwork's exact glyphs, grouping only complete design elements.
-  function groupHeroArtwork(layer, first) {
+  function groupHeroArtwork(layer, first, compact = false) {
     const svg = layer.firstElementChild;
     const holder = svg;
     const bins = new Map();
@@ -70,8 +74,10 @@
     entries.forEach(node => {
       let box; try { box = node.getBBox(); } catch (_) { return; }
       if (!box.width && !box.height) return;
-      const y = box.y - (first ? 0 : 852);
+      const y = box.y - (first || compact ? 0 : 852);
+      if (compact && y < 65) return;
       const key = first ? (y < 100 ? 'nav' : y >= 720 ? 'cta' : y >= 600 ? 'picker' : 'title')
+        : compact ? (y < 135 ? 'side-top' : y < 220 ? 'heading' : y < 460 ? 'marks' : box.x < 95 ? 'side-bottom' : 'bottom-heading')
         : (y < 150 ? 'side-top' : y < 300 ? 'heading' : y < 600 ? 'marks' : y < 735 ? 'bottom-heading' : 'side-bottom');
       if (!bins.has(key)) {
         const group = document.createElementNS(NS, 'g');
@@ -96,14 +102,14 @@
         .replace(/href="#([^"]+)"/g, (_, id) => `href="#${prefix}${id}"`);
       const piece = el('div', 'm-hero-piece'); piece.dataset.piece = key;
       piece.innerHTML = markup;
-      piece.artBounds = { x: b.x, y: b.y - (first ? 0 : 852), w: b.width, h: b.height };
+      piece.artBounds = { x: b.x, y: b.y - (first || compact ? 0 : 852), w: b.width, h: b.height };
       pieces.set(key, piece);
     });
     layer.replaceChildren(...pieces.values());
     return pieces;
   }
   const firstParts = groupHeroArtwork(firstUI, true);
-  const openParts = groupHeroArtwork(openUI, false);
+  const openParts = groupHeroArtwork(openUI, false, true);
   // Real controls replace the small SVG swatches, keeping a 40px touch target.
   firstParts.get('picker').querySelector('[data-part="picker"]').querySelectorAll('rect').forEach(rect => rect.remove());
 
@@ -197,7 +203,6 @@
   const board = el('div', 'm-content-board', content);
   const baseY = 1704;
   const ASSEMBLE_HEIGHT = 540, ASSEMBLE_TRIM = 852 - ASSEMBLE_HEIGHT;
-  const CONTENT_HEIGHT = 8562 - ASSEMBLE_TRIM;
   const panels = {};
   function panel(id, name, y, h, cls = '') {
     const p = el('section', 'm-panel ' + cls, board); p.id = id;
@@ -212,14 +217,44 @@
   const sizes = panel('sizes', 'sizes', 4145, 851, 'm-dark');
   panel('colors', 'colors', 4996, 852, 'm-dark');
   const materials = panel('materials', 'materials', 5848, 852);
+  // One continuous backing prevents subpixel seams between the dark SVG panels.
+  board.style.setProperty('--dark-start', (assemble.offsetTop - 4) + 'px');
+  board.style.setProperty('--dark-end', (materials.offsetTop + 4) + 'px');
   const materialBagArt = materials.querySelector('rect[fill^="url(#m-materials-pattern"]');
   const materialBag = document.createElementNS(NS, 'g');
   materialBagArt.before(materialBag); materialBag.append(materialBagArt);
   const people = panel('about', null, 6700, 1862);
   const peopleTitle = svgArt('people-title', people); peopleTitle.style.height = '251px';
-  const formPanel = panel('form', 'form-title', 8562, 852);
+  const formPanel = panel('form', 'form-responsive-ui', 8562, 852);
   const faqPanel = panel('faq', null, 9414, 852);
-  const faqTitle = svgArt('faq-title', faqPanel); faqTitle.style.height = '540px';
+  const faqTitle = svgArt('faq-responsive-ui', faqPanel);
+  const formTopPiece = endScreenTop(formPanel.querySelector('.m-svg'), 493, 'form');
+  const faqTopPiece = endScreenTop(faqTitle, 400, 'faq');
+
+  // The new SVGs supply the top artwork; the live controls sit at the viewport bottom.
+  function endScreenTop(layer, cutoff, name) {
+    const svg = layer.firstElementChild, holder = svg.querySelector(':scope > g') || svg;
+    const definitions = [...svg.children, ...holder.children].filter((node, i, all) => ['defs', 'mask', 'clipPath'].includes(node.localName) && all.indexOf(node) === i);
+    const group = document.createElementNS(NS, 'g');
+    [...holder.children].filter(node => !['defs', 'mask', 'clipPath'].includes(node.localName)).forEach(node => {
+      const b = node.getBBox();
+      if (b.height > 600 || b.y >= cutoff) return;
+      group.append(node.cloneNode(true));
+    });
+    svg.append(group);
+    const b = group.getBBox(), component = svg.cloneNode(false);
+    component.setAttribute('viewBox', [b.x, b.y, b.width, b.height].join(' '));
+    component.setAttribute('width', b.width); component.setAttribute('height', b.height);
+    definitions.forEach(node => component.append(node.cloneNode(true))); component.append(group.cloneNode(true));
+    const prefix = 'end-' + name + '-';
+    const markup = component.outerHTML.replace(/id="([^"]+)"/g, (_, id) => 'id="' + prefix + id + '"')
+      .replace(/url\(#([^)]+)\)/g, (_, id) => 'url(#' + prefix + id + ')')
+      .replace(/href="#([^"]+)"/g, (_, id) => 'href="#' + prefix + id + '"');
+    const piece = el('div', 'm-hero-piece m-end-top'); piece.dataset.endTop = name;
+    piece.innerHTML = markup; piece.artBounds = { x: b.x, y: b.y, w: b.width, h: b.height };
+    layer.replaceChildren(piece); layer.style.height = '100%';
+    return piece;
+  }
 
   const reviews = [
     ['sofia', 'София Белова', 'a/person-sofia.png', 15, 251],
@@ -489,7 +524,9 @@
       top: heroLayout.firstRegion.top + (heroLayout.openRegion.top - heroLayout.firstRegion.top) * t,
       bottom: heroLayout.firstRegion.bottom + (heroLayout.openRegion.bottom - heroLayout.firstRegion.bottom) * t
     };
-    const fittedScale = Math.min(heroLayout.width / b[2], (region.bottom - region.top) / b[3]);
+    const baseScale = Math.min(heroLayout.width / b[2], (region.bottom - region.top) / b[3]);
+    const finalScale = openBounds[3] * heroLayout.openBagPose.scale / window.BLESS_HERO_BOUNDS[FRAME_COUNT - 1][3];
+    const fittedScale = baseScale + (finalScale - baseScale) * ease(phase(index / (FRAME_COUNT - 1), .7, 1));
     const zoom = Math.pow(Math.max(0, Math.sin(Math.PI * index / (FRAME_COUNT - 1))), .35);
     const scale = fittedScale + (heroLayout.width / b[2] - fittedScale) * zoom;
     const width = b[2] * scale, height = b[3] * scale;
@@ -511,14 +548,15 @@
     if (index === FRAME_COUNT - 1) positionPockets(left, top, width);
     renderHero();
   }
-  function positionPockets(left, top, width) {
-    const k = width / 393;
+  function positionPockets() {
+    if (!heroLayout) return;
+    const { x, y, scale } = heroLayout.openBagPose;
     const marks = openParts.get('marks'), b = marks.artBounds;
-    placePiece(marks, left + b.x * k, top + (b.y - 200) * k, k);
+    placePiece(marks, x + b.x * scale, y + b.y * scale, scale);
     [...openControls.querySelectorAll('.m-pocket')].forEach((button, i) => {
-      const [x, y] = [[174, 371], [268, 407], [223, 344], [328, 448]][i];
-      const target = Math.max(39 * k, 40);
-      Object.assign(button.style, { left: left + (x + 11.5) * k - target / 2 + 'px', top: top + (y + 11.5 - 200) * k - target / 2 + 'px', width: target + 'px', height: target + 'px' });
+      const [mx, my] = [[169, 301], [261, 336], [225, 275], [319, 373]][i];
+      const target = Math.max(40, 40 * scale);
+      Object.assign(button.style, { left: x + (mx + 10.6212) * scale - target / 2 + 'px', top: y + (my + 10.6212) * scale - target / 2 + 'px', width: target + 'px', height: target + 'px' });
     });
   }
   async function preloadFrames(color = chosenColor) {
@@ -540,6 +578,7 @@
   }
 
   function renderHero() {
+    mobileHeader.style.height = Math.max(64, (80 - 15 * (hero.getBoundingClientRect().bottom >= heroHeight - 1 ? phase(heroProgress, .48, .68) : 0)) * (heroLayout ? heroLayout.width / 393 : 1)) + 'px';
     const p = heroProgress * 1.4, outgoing = phase(p, .015, .18), incoming = phase(p, .74, .94);
     firstUI.style.opacity = 1 - outgoing; firstUI.style.transform = `translateY(${-outgoing * 16}px)`;
     heroControls.style.opacity = 1 - outgoing; heroControls.style.pointerEvents = outgoing < .6 ? 'auto' : 'none';
@@ -569,13 +608,34 @@
 
   function go(id) {
     const target = document.getElementById(id); if (!target) return;
-    const top = id === 'top' ? 0 : Math.max(0, target.getBoundingClientRect().top + scrollY - (id === 'sizes' ? 0 : mobileHeader.offsetHeight));
+    const top = id === 'top' ? 0 : Math.max(0, target.getBoundingClientRect().top + scrollY - (['sizes', 'form', 'faq'].includes(id) ? 0 : mobileHeader.offsetHeight));
     scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
   }
   function resizeContent() {
-    const extra = Math.max(0, faq.offsetTop + faq.offsetHeight + 50 - 852);
-    board.style.height = (CONTENT_HEIGHT + extra) + 'px'; content.style.height = (CONTENT_HEIGHT + extra) * smallScale + 'px';
-    faqPanel.style.height = (852 + extra) + 'px';
+    if (!smallScale || !heroHeight) return;
+    const viewport = innerHeight / smallScale;
+    const safeBottom = (parseFloat(getComputedStyle(pin).getPropertyValue('--hero-safe-bottom')) || 0) / smallScale;
+    const topInset = mobileHeader.offsetHeight / smallScale + 12;
+    const formBottomGap = Math.max(32, safeBottom + 12);
+    const formButton = form.querySelector('button');
+    const controlsHeight = formButton.offsetTop + formButton.offsetHeight;
+    const formTop = viewport - formBottomGap - controlsHeight;
+    const formAnchor = Math.max(formTopPiece.artBounds.y, topInset);
+    const formScale = Math.min(1, Math.max(.7, (formTop - 32 - formAnchor) / formTopPiece.artBounds.h));
+    placePiece(formTopPiece, formTopPiece.artBounds.x, formAnchor, formScale);
+    form.style.top = formTop + 'px'; formPanel.style.height = viewport + 'px';
+    const collapsedFAQHeight = [...faq.children].reduce((sum, item, i) => sum + item.querySelector('button').offsetHeight + 2 - (i ? 1 : 0), 0);
+    const faqBottomGap = Math.max(21, safeBottom + 12);
+    const faqListTop = viewport - faqBottomGap - collapsedFAQHeight;
+    const faqAnchor = Math.max(faqTopPiece.artBounds.y, topInset);
+    const faqScale = Math.min(1, Math.max(.7, (faqListTop - 32 - faqAnchor) / faqTopPiece.artBounds.h));
+    placePiece(faqTopPiece, faqTopPiece.artBounds.x, faqAnchor, faqScale);
+    faq.style.top = faqListTop + 'px';
+    faqPanel.style.top = (formPanel.offsetTop + viewport) + 'px';
+    const faqHeight = Math.max(viewport, faqListTop + faq.offsetHeight + faqBottomGap);
+    faqPanel.style.height = faqHeight + 'px';
+    const total = formPanel.offsetTop + viewport + faqHeight;
+    board.style.height = total + 'px'; content.style.height = total * smallScale + 'px';
   }
   function placePiece(piece, x, y, scale) {
     if (!piece) return;
@@ -615,29 +675,37 @@
     const ctaInset = (15 + compactShift - 4 * shortShift) * captionScale;
     Object.assign(heroCTA.style, { left: ctaInset + 'px', top: ctaTop + 'px', width: width - 31 * s + 'px', height: ctaHeight + 'px', fontSize: 15 * captionScale + 'px' });
     const sideTop = openParts.get('side-top'), heading = openParts.get('heading'), bottomHeading = openParts.get('bottom-heading'), sideBottom = openParts.get('side-bottom');
-    const sideTopY = Math.max(headerHeight + 12 * captionScale, height * .032);
-    placePiece(sideTop, width - 16 * s - sideTop.artBounds.w * captionScale, sideTopY, captionScale);
-    const headingTop = Math.max(sideTopY + sideTop.artBounds.h * captionScale + 22 * captionScale, Math.min(160 * s, height * .19));
-    placePiece(heading, 12 * s, headingTop, textScale);
-    const sideBottomY = height - 23 * captionScale - sideBottom.artBounds.h * captionScale;
-    placePiece(sideBottom, 15.66 * s, sideBottomY, captionScale);
-    const bottomGap = clamp((height - 640) * .22 + 30, 25, 82) * captionScale;
-    const bottomHeadingY = sideBottomY - bottomGap - bottomHeading.artBounds.h * textScale;
-    placePiece(bottomHeading, width - 16 * s - bottomHeading.artBounds.w * textScale, bottomHeadingY, textScale);
-    heroLayout = { width, height, dpr: Math.min(devicePixelRatio || 1, 2),
+    const openExtra = height / s - 620, openTall = clamp(openExtra / 232);
+    const sideTopY = Math.max(64 + 3 * s, (sideTop.artBounds.y + 24 * openTall) * s);
+    placePiece(sideTop, width - (393 - sideTop.artBounds.x) * s, sideTopY, s);
+    const headingTop = (heading.artBounds.y + 22 * openTall + Math.min(0, openExtra) * .12) * s;
+    const headingScale = s * (1 + .083 * openTall);
+    placePiece(heading, (heading.artBounds.x - 3 * openTall) * s, headingTop, headingScale);
+    const sideBottomY = height - (620 - sideBottom.artBounds.y) * s;
+    placePiece(sideBottom, sideBottom.artBounds.x * s, sideBottomY, s);
+    const bottomHeadingY = bottomHeading.artBounds.y * s + (height - 620 * s) * .61;
+    const bottomHeadingScale = s * (1 + .07 * openTall);
+    placePiece(bottomHeading, width - (393 - bottomHeading.artBounds.x - bottomHeading.artBounds.w) * s - bottomHeading.artBounds.w * bottomHeadingScale, bottomHeadingY, bottomHeadingScale);
+    const openBagPose = {
+      x: -openShiftX / openRatio * openTall * s,
+      y: (-openShiftY / openRatio * openTall + Math.min(0, openExtra) * .3 + Math.max(0, openExtra - 232) * .35) * s,
+      scale: s * (1 + (1 / openRatio - 1) * openTall)
+    };
+    const openFrameTop = openBagPose.y + openBounds[1] * openBagPose.scale;
+    heroLayout = { width, height, openBagPose, dpr: Math.min(devicePixelRatio || 1, 2),
       firstRegion: {
         top: window.BLESS_HERO_STILL_BOUNDS[0][1] * s * (1 - .14916 * shortShift) + (-71 * compactShift + 9.812 * shortShift) * s,
         bottom: ctaTop + 14 * s
       },
-      openRegion: { top: headingTop + heading.artBounds.h * textScale - 10 * textScale, bottom: bottomHeadingY + 10 * textScale }
+      openRegion: { top: openFrameTop, bottom: openFrameTop + openBounds[3] * openBagPose.scale }
     };
     [firstBag, openBag].forEach((layer, i) => {
-      const bounds = window.BLESS_HERO_STILL_BOUNDS[i];
+      const bounds = i ? openBounds : window.BLESS_HERO_STILL_BOUNDS[0];
       const region = i ? heroLayout.openRegion : heroLayout.firstRegion;
-      const scale = i ? Math.min(s, (region.bottom - region.top) / bounds[3]) : s * (1 - .14916 * shortShift);
-      const bagLeft = i ? (width - 393 * scale) / 2 : 34.744 * shortShift * s;
-      const bagTop = region.top - bounds[1] * scale;
-      Object.assign(layer.style, { left: bagLeft + 'px', top: bagTop + 'px', width: 393 * scale + 'px', height: 852 * scale + 'px', right: 'auto', bottom: 'auto' });
+      const scale = i ? openBagPose.scale : s * (1 - .14916 * shortShift);
+      const bagLeft = i ? openBagPose.x : 34.744 * shortShift * s;
+      const bagTop = i ? openBagPose.y : region.top - bounds[1] * scale;
+      Object.assign(layer.style, { left: bagLeft + 'px', top: bagTop + 'px', width: 393 * scale + 'px', height: (i ? 620 : 852) * scale + 'px', right: 'auto', bottom: 'auto' });
     });
     frame.width = Math.round(width * heroLayout.dpr); frame.height = Math.round(height * heroLayout.dpr);
     geometryVersion++;
@@ -693,5 +761,5 @@
     firstParts.forEach((group, key) => group.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 1000, delay: key === 'nav' ? 100 : key === 'title' ? 280 : 700, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
   }
   breakpoint.addEventListener('change', () => location.reload());
-  window.__blessMobile = { update, selectColor, rotate, bags, get layout() { return heroLayout; }, get frames() { return frames; }, get color() { return chosenColor; }, get frameColor() { return drawnColor; }, get frameIndex() { return drawnFrame; }, get desiredFrame() { return desiredFrame; }, get heroProgress() { return heroProgress; }, get flyProgress() { return flyProgress; } };
+  window.__blessMobile = { update, resizeContent, selectColor, rotate, bags, get layout() { return heroLayout; }, get frames() { return frames; }, get color() { return chosenColor; }, get frameColor() { return drawnColor; }, get frameIndex() { return drawnFrame; }, get desiredFrame() { return desiredFrame; }, get heroProgress() { return heroProgress; }, get flyProgress() { return flyProgress; } };
 })();

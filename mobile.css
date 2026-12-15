@@ -74,7 +74,7 @@
   .m-fixed-header.is-dark .m-burger-line{background:#F1ECE2}
   .m-fixed-header{position:fixed;top:0;left:0;width:100%;z-index:1000;background:#F1ECE2;overflow:hidden}
   .m-content{position:relative;width:100%;overflow:hidden}
-  .m-content-board{position:absolute;top:0;left:0;width:393px;transform-origin:0 0;background:#F1ECE2}
+  .m-content-board{position:absolute;top:0;left:0;width:393px;transform-origin:0 0;background:linear-gradient(to bottom,#F1ECE2 0 var(--dark-start,0px),#000 var(--dark-start,0px) var(--dark-end,0px),#F1ECE2 var(--dark-end,0px) 100%)}
   .m-panel{position:absolute;left:0;width:393px;overflow:visible}
   .m-dark{background:#000;color:#F1ECE2}
   .m-panel>.m-svg{z-index:1}
@@ -91,14 +91,14 @@
   .m-person.is-open .m-person-front{transform:translate(5px,185px) rotate(12deg)}
   .m-person.is-open .m-person-photo{transform:translate(-3px,-45px) rotate(-3deg)}
   .m-form{position:absolute;left:15px;top:608px;width:362px;z-index:3;font-size:15px;line-height:20px;letter-spacing:.05em}
-  .m-form label{display:block;margin-bottom:8px}
+  .m-form label{display:block;margin-bottom:4px}
   .m-form input{display:block;width:100%;height:55px;padding:0 16px;border:1px solid #000;border-radius:0;background:transparent;font:inherit;font-size:16px;outline:none}
   .m-form input::placeholder{color:rgba(0,0,0,.2)}
   .m-form input:focus{box-shadow:0 0 0 2px rgba(0,0,0,.12)}
   .m-form input[aria-invalid=true]{border-color:#b3261e}
   .m-form>button{display:block;margin-top:19px;width:100%;height:55px;padding:0;border:1px solid #000;border-radius:0;background:#000;color:#F1ECE2;font:inherit;cursor:pointer}
   .m-form-status{margin:10px 0 0;font-size:13px;line-height:18px;letter-spacing:.02em}
-  .m-faq{position:absolute;left:14px;top:540px;width:363px;z-index:3}
+  .m-faq{position:absolute;left:16px;top:540px;width:363px;z-index:3}
   .m-faq-item{border:1px solid #000;margin-top:-1px}
   .m-faq-item:first-child{margin-top:0}
   .m-faq-question{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:64px;padding:12px 15px;border:0;background:transparent;text-align:left;font-size:15px;line-height:19px;letter-spacing:.025em;cursor:pointer}
