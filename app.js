@@ -215,6 +215,13 @@ QA.forEach(([qq,aa],i)=>{const it=$('div','q',`<button aria-expanded="false" ari
   btn.onclick=()=>{const open=!it.classList.contains('open');it.classList.toggle('open',open);btn.setAttribute('aria-expanded',open)
     gsap.to(pan,{height:open?'auto':0,duration:REDUCE?0:.45,ease:'power2.inOut',onUpdate:size,onComplete:()=>{size();ScrollTrigger.refresh()}})}})
 pst.append(faq)
+// Desktop footer: retain the supplied SVG lettering and composition.
+const footer=$('footer','desktop-footer');footer.setAttribute('aria-label','Контакты BLESS');
+footer.innerHTML=`<img class="desktop-footer-art" src="a/footer.svg" width="1440" height="759" alt="" aria-hidden="true" draggable="false">
+  <div class="footer-accessible"><h2>Контакты</h2><p>+7 (900) 000-00-00</p><h2>Социальные сети</h2><ul><li>Telegram</li><li>ВКонтакте</li><li>Дзен</li></ul><h2>Информация</h2><p>Доставка и возврат</p><p>©BLESS, 2026</p></div>
+  <a class="desktop-footer-link footer-email" href="mailto:hello@bless.studio" aria-label="Написать на hello@bless.studio"></a>
+  <a class="desktop-footer-link footer-about" href="#about" data-go="about" aria-label="О бренде"></a>`;
+root.after(footer)
 function size(){const h=Math.max(PAGE_H,faq.offsetTop+faq.offsetHeight+66);pst.style.height=h+'px';page.style.height=h*(innerWidth/1440)+'px'}
 function relayout(){fit();size();ScrollTrigger.refresh()}
 addEventListener('resize',relayout);size()
