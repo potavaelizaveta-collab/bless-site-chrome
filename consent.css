@@ -1,0 +1,6 @@
+.form .bless-consent,.m-form .bless-consent{display:flex;align-items:flex-start;gap:10px;margin:12px 0 0;font:14px/1.35 Arial,sans-serif;letter-spacing:0;text-align:left;cursor:pointer;color:#000}
+.form .bless-consent input,.m-form .bless-consent input{appearance:auto;-webkit-appearance:checkbox;flex:0 0 20px;width:20px;height:20px;margin:0;padding:0;accent-color:#000;cursor:pointer;border-radius:0}
+.bless-consent a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.bless-consent input[aria-invalid=true]{outline:2px solid #b3261e;outline-offset:2px}
+.bless-consent input:focus-visible,.bless-consent a:focus-visible{outline:2px solid #000;outline-offset:3px}
+@media(max-width:767px){.m-form .bless-consent{font-size:13px;line-height:18px;gap:10px}.m-form .bless-consent input{flex-basis:22px;width:22px;height:22px}}

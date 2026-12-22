@@ -295,6 +295,7 @@
   const form = el('form', 'm-form', formPanel);
   form.noValidate = true;
   form.innerHTML = '<label for="mobile-email">Твоя почта</label><input id="mobile-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Твояпочта@mail.ru" required><button type="submit">Хочу свою сумку</button><p class="m-form-status" role="status" aria-live="polite"></p>';
+  window.mountBlessConsent(form);
   const email = form.querySelector('input'), status = form.querySelector('.m-form-status');
   email.oninput = () => { email.removeAttribute('aria-invalid'); status.textContent = ''; };
   form.onsubmit = e => {
@@ -618,7 +619,8 @@
     const topInset = mobileHeader.offsetHeight / smallScale + 12;
     const formBottomGap = Math.max(32, safeBottom + 12);
     const formButton = form.querySelector('button');
-    const controlsHeight = formButton.offsetTop + formButton.offsetHeight;
+    const consent = form.querySelector('.bless-consent');
+    const controlsHeight = consent.offsetTop + consent.offsetHeight;
     const formTop = viewport - formBottomGap - controlsHeight;
     const formAnchor = Math.max(formTopPiece.artBounds.y, topInset);
     const formScale = Math.min(1, Math.max(.7, (formTop - 32 - formAnchor) / formTopPiece.artBounds.h));

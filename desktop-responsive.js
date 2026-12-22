@@ -178,6 +178,7 @@
     const storyParts = vectorParts(window.BLESS_DESKTOP_STORY_ART, 'story-reference');
     const storySource = document.createElement('span'); storySource.dataset.layoutName = 'story-reference';
     storyParts.forEach(part => {
+      if (part.photo) return;
       if (part.background) {
         const layer = document.createElement('div'); layer.innerHTML = part.html;
         const svg = layer.firstElementChild;
@@ -191,6 +192,12 @@
         records.push({ wrapper, motion: wrapper.firstElementChild, ...part, name: part.photo ? 'story-photo' : 'story-copy', storyPart: true });
       }
     });
+    const storyImage = document.createElement('img');
+    storyImage.src = 'a/story-parallax.png';
+    storyImage.alt = '';
+    storyImage.className = 'desktop-component';
+    storyImage.style.zIndex = '2';
+    storyScene.append(storyImage);
     const formSource = document.createElement('span'); formSource.dataset.layoutName = 'form-reference'; formSource.style.zIndex = '32';
     vectorParts(window.BLESS_DESKTOP_FORM_ART, 'form-reference').filter(part => !part.background && part.y < 596).forEach(part => {
       const wrapper = component(pst, part, formSource, false);
@@ -353,6 +360,7 @@
       pst.style.setProperty('--desktop-dark-start', (sections[1].top - 3) + 'px');
       pst.style.setProperty('--desktop-dark-end', sections[4].top + 'px');
       Object.assign(joinedBags.style, { left: ((width - 1440 * k) / 2) + 'px', top: (sections[4].top - 462 * k) + 'px', width: (1440 * k) + 'px', height: (595 * k) + 'px' });
+      Object.assign(storyImage.style, { left: ((width - 1440 * k) / 2) + 'px', top: '0px', width: (1440 * k) + 'px', height: (1728 * k) + 'px' });
       const formSection = sections[6];
       const formBodyScale = clamp(k, .85, 1.05);
       const formHeadings = records.filter(part => part.formCopy && part.y < 320);

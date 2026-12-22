@@ -11,13 +11,26 @@
       link.href = href; link.target = '_blank'; link.rel = 'noopener noreferrer';
       link.setAttribute('aria-label', title + ' BLESS');
       if (key === 'instagram') link.textContent = 'Instagram ↗';
+      if (mobile) {
+        link.style.background = '#000';
+        link.style.gap = '.4em';
+        link.textContent = title;
+        const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        arrow.setAttribute('viewBox', '0 0 16 16');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.style.cssText = 'width:.7em;height:.7em;flex:none;overflow:visible';
+        arrow.innerHTML = '<path d="M2 14L14 2M2 2H14V14" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+        link.append(arrow);
+      }
       footer.append(link);
     });
   };
   const mobile = matchMedia('(max-width: 767px)').matches;
   const sources = mobile
-    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile/open-art.js?v=open-svg12b', 'mobile/end-art.js?v=viewport-ends-v2', 'mobile.js?v=viewport-ends-v2']
-    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=responsive-parts-v2', 'desktop-story-art.js?v=story138', 'desktop-form-art.js?v=form162-v2', 'desktop-bags-art.js?v=joined-bags-v2', 'desktop-responsive.js?v=joined-bags-v2', 'app.js?v=desktop-no-coin-v1'];
+    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile/open-art.js?v=open-svg12b', 'mobile/end-art.js?v=viewport-ends-v2', 'mobile.js?v=consent-v1']
+    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=responsive-parts-v2', 'desktop-story-art.js?v=story138', 'desktop-form-art.js?v=form162-v2', 'desktop-bags-art.js?v=joined-bags-v2', 'desktop-responsive.js?v=story-new-image-v1', 'app.js?v=consent-v1'];
+  sources.unshift('consent.js?v=consent-v1');
+  if(!document.querySelector('link[href*="consent.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='consent.css?v=consent-v1';document.head.append(link);}
   function load(index) {
     if (index >= sources.length) return;
     const script = document.createElement('script');

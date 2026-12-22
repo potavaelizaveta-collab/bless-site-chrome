@@ -203,6 +203,7 @@ form.onsubmit=e=>{e.preventDefault();const i=form.email,m=form.querySelector('.m
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){i.setAttribute('aria-invalid','true');m.className='msg err';m.textContent='Проверь адрес почты — похоже, в нём опечатка.';i.focus();return}
   i.removeAttribute('aria-invalid');try{localStorage.setItem('bless_waitlist_email',v)}catch(_){}
   m.className='msg';m.textContent='Готово! Мы напишем, как только можно будет создать свою сумку.';form.querySelector('button').textContent='Заявка отправлена';form.querySelector('button').disabled=true;i.disabled=true}
+window.mountBlessConsent(form)
 form.email.oninput=()=>form.email.removeAttribute('aria-invalid')
 
 /* — FAQ — */
