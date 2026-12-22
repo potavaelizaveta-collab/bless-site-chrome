@@ -27,9 +27,9 @@
   };
   const mobile = matchMedia('(max-width: 767px)').matches;
   const sources = mobile
-    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile/open-art.js?v=open-svg12b', 'mobile/end-art.js?v=viewport-ends-v2', 'mobile.js?v=consent-v1']
-    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=responsive-parts-v2', 'desktop-story-art.js?v=story138', 'desktop-form-art.js?v=form162-v2', 'desktop-bags-art.js?v=joined-bags-v2', 'desktop-responsive.js?v=story-new-image-v1', 'app.js?v=consent-v1'];
-  sources.unshift('consent.js?v=consent-v1');
+    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile/open-art.js?v=open-svg12b', 'mobile/end-art.js?v=viewport-ends-v2', 'mobile.js?v=waitlist-email-v1']
+    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=responsive-parts-v2', 'desktop-story-art.js?v=story138', 'desktop-form-art.js?v=form162-v2', 'desktop-bags-art.js?v=joined-bags-v2', 'desktop-responsive.js?v=story-new-image-v1', 'app.js?v=waitlist-email-v1'];
+  sources.unshift('consent.js?v=consent-v1', 'waitlist-config.js?v=waitlist-email-v1', 'waitlist.js?v=waitlist-email-v1');
   if(!document.querySelector('link[href*="consent.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='consent.css?v=consent-v1';document.head.append(link);}
   function load(index) {
     if (index >= sources.length) return;

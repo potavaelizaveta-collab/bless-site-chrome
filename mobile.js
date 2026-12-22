@@ -296,17 +296,7 @@
   form.noValidate = true;
   form.innerHTML = '<label for="mobile-email">Твоя почта</label><input id="mobile-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Твояпочта@mail.ru" required><button type="submit">Хочу свою сумку</button><p class="m-form-status" role="status" aria-live="polite"></p>';
   window.mountBlessConsent(form);
-  const email = form.querySelector('input'), status = form.querySelector('.m-form-status');
-  email.oninput = () => { email.removeAttribute('aria-invalid'); status.textContent = ''; };
-  form.onsubmit = e => {
-    e.preventDefault();
-    const value = email.value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) {
-      email.setAttribute('aria-invalid', 'true'); status.textContent = 'Проверь адрес почты'; email.focus(); return;
-    }
-    try { localStorage.setItem('bless_waitlist_email', value); status.textContent = 'Почта сохранена на этом устройстве.'; }
-    catch (_) { status.textContent = 'Не удалось сохранить почту. Попробуй ещё раз.'; }
-  };
+  window.mountBlessWaitlist(form);
   const faq = el('div', 'm-faq', faqPanel);
   const questions = [
     ['Можно будет настроить карманы?', 'Да. Карманы и отделения внутри сумки ты выбираешь сама — под свои вещи.'],

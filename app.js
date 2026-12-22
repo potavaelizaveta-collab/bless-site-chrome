@@ -199,14 +199,9 @@ CARDS.forEach(([n,r,t,x],i)=>{
 /* — форма заявки — */
 const form=$('form','form',`<label for="email">Твоя почта</label><input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="Твояпочта@mail.ru" required><button type="submit">Хочу свою сумку</button><p class="msg" role="status" aria-live="polite"></p>`)
 form.noValidate=true;form.style.cssText=`top:${8042-Y0}px;z-index:${idx('v31')+1}`;pst.append(form)
-form.onsubmit=e=>{e.preventDefault();const i=form.email,m=form.querySelector('.msg'),v=i.value.trim()
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){i.setAttribute('aria-invalid','true');m.className='msg err';m.textContent='Проверь адрес почты — похоже, в нём опечатка.';i.focus();return}
-  i.removeAttribute('aria-invalid');try{localStorage.setItem('bless_waitlist_email',v)}catch(_){}
-  m.className='msg';m.textContent='Готово! Мы напишем, как только можно будет создать свою сумку.';form.querySelector('button').textContent='Заявка отправлена';form.querySelector('button').disabled=true;i.disabled=true}
 window.mountBlessConsent(form)
-form.email.oninput=()=>form.email.removeAttribute('aria-invalid')
+window.mountBlessWaitlist(form)
 
-/* — FAQ — */
 const QA=[['Можно будет настроить карманы?','Да. BLESS как раз про это: карманы и отделения внутри сумки ты выбираешь сама — под свои вещи.'],
  ['Когда запуск конструктора?','BLESS готовится к запуску. Оставь почту в форме выше — мы напишем, как только конструктор откроется.'],
  ['Можно будет выбрать материал сумки?','Да, материал и цвет сумки можно будет выбирать. Полный список появится вместе с конструктором.'],
