@@ -71,7 +71,7 @@ function render(){
   R.bag1.style.visibility=S.sOp1<.003?'hidden':'visible'
   R.bag2.style.opacity=S.sOp2;R.bag2.style.visibility=S.sOp2<.003?'hidden':'visible';R.objs.style.opacity=S.sOp2;R.objs.style.visibility=R.bag2.style.visibility
   canvas.style.opacity=S.cvOp;canvas.style.visibility=S.cvOp<.003?'hidden':'visible';canvas.style.transform=`scale(${S.ck})`
-  if(S.cvOp>=.003){let i=Math.min(N-1,Math.max(0,Math.round(S.f)));while(i>0&&!(R.frames[i].complete&&R.frames[i].naturalWidth))i--
+  if(S.cvOp>=.003){loadFrame(Math.min(N-1,Math.max(0,Math.round(S.f))));let i=Math.min(N-1,Math.max(0,Math.round(S.f)));while(i>0&&!(R.frames[i].complete&&R.frames[i].naturalWidth))i--
     const im=R.frames[i];if(i!==last&&im.naturalWidth){last=i;R.ctx.setTransform(dpr,0,0,dpr,0,0);R.ctx.clearRect(0,0,1440,810)
       if(V==='black')R.ctx.drawImage(im,0,0,1440,810);else{oc.drawImage(im,0,0);const id=oc.getImageData(0,0,1280,720);tint(id.data,V);oc.putImageData(id,0,0);R.ctx.drawImage(ocv,0,0,1440,810)}}}
   for(const id in R.layers){const el=R.layers[id],reveal=firstReveal[id]??1,o=S[id+'_o']*reveal;el.style.opacity=o;el.style.visibility=o<.003?'hidden':'visible'
@@ -79,7 +79,12 @@ function render(){
   R.swrap.style.opacity=S['s1-picker_o']*firstReveal['s1-picker'];R.swrap.style.transform=`translate3d(${S['s1-picker_x']}px,0,0)`;R.swrap.style.visibility=S['s1-picker_o']<.003?'hidden':'visible'
   R.hits.style.pointerEvents=S['s1-nav_o']>.4?'auto':'none';menuLinks.forEach(link=>{link.style.opacity=S['s1-nav_o']*firstReveal['s1-nav'];link.style.transform=`translate(${S["s1-nav_x"]}px,${S["s1-nav_y"]+(1-firstReveal["s1-nav"])*26}px)`;link.style.visibility=S['s1-nav_o']<.003?'hidden':'visible'})
 }
-for(let i=0;i<N;i++){const im=new Image();im.decoding='async';im.src=A('frames/'+String(i).padStart(3,'0')+'.webp');R.frames.push(im);im.onload=()=>{last=-1;render()}}
+for(let i=0;i<N;i++){const im=new Image();im.decoding='async';im.fetchPriority=i===0?'high':'low';R.frames.push(im);}
+let frameCursor=1,frameWorkers=0;
+function loadFrame(index){const im=R.frames[index];if(im.getAttribute('src'))return;frameWorkers++;im.onload=im.onerror=()=>{frameWorkers--;last=-1;render();pumpFrames()};im.src=A('frames/'+String(index).padStart(3,'0')+'.webp');}
+let frameQueueReady=false;
+function pumpFrames(){if(!frameQueueReady)return;while(frameWorkers<4&&frameCursor<N)loadFrame(frameCursor++);}
+loadFrame(0);setTimeout(()=>{frameQueueReady=true;pumpFrames()},1400);
 render()
 const tl=gsap.timeline({defaults:{ease:'none'},onUpdate:render,scrollTrigger:{trigger:scene,start:'top top',end:'+=630%',pin:true,scrub:true,anticipatePin:1,invalidateOnRefresh:true}})
 tl.to({},{duration:1.4},0) // 1.0 = анимация, 1.0–1.4 = пауза на втором экране
@@ -99,7 +104,7 @@ const L=window.LAYERS, idx=n=>L.findIndex(l=>l.n===n)
 const skip=new Set(['v0','p1','p2','p3','p4','v5','p7','p8','p10','v9','p18','p20','p21']), noFx=new Set(['v11','v17','v19','p13','p14','p15','v23','p24','p25','p26','p27','v28','v29','v30'])
 const place=(e,x,y,w,h)=>{e.style.left=x+'px';e.style.top=(y-Y0)+'px';if(w)e.style.width=w+'px';if(h)e.style.height=h+'px'}
 L.forEach((l,i)=>{if(skip.has(l.n))return
-  const im=new Image();im.alt='';im.draggable=false;im.src=A('a/'+l.n+(l.k==='p'?'.webp':'.svg'));place(im,l.x,l.y,l.w,l.h);im.style.zIndex=i;pst.append(im)
+  const im=new Image();im.loading='lazy';im.decoding='async';im.alt='';im.draggable=false;im.src=A('a/'+l.n+(l.k==='p'?'.webp':'.svg'));place(im,l.x,l.y,l.w,l.h);im.style.zIndex=i;pst.append(im)
   if(REDUCE||l.bg||noFx.has(l.n))return
   if(l.k==='p'&&!l.cut)gsap.fromTo(im,{y:-26},{y:26,ease:'none',scrollTrigger:{trigger:im,start:'top bottom',end:'bottom top',scrub:true}})
   else if(l.h<900)gsap.from(im,{opacity:0,y:40,duration:1,ease:'power3.out',scrollTrigger:{trigger:im,start:'top 88%',once:true}})})

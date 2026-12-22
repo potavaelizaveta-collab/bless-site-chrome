@@ -747,7 +747,7 @@
   window.addEventListener('scroll', scheduleUpdate, { passive: true });
   window.addEventListener('resize', fit, { passive: true });
   new ResizeObserver(resizeContent).observe(faq);
-  fit(); renderHero(); flyingBag(reduced ? 1 : 0); preloadFrames();
+  fit(); renderHero(); flyingBag(reduced ? 1 : 0); setTimeout(() => preloadFrames(), 1400);
   if (!reduced) {
     firstBag.animate([{ opacity: 0, scale: '.94', translate: '0px 32px' }, { opacity: 1, scale: '1', translate: '0px 0px' }], { duration: 1500, easing: 'cubic-bezier(.22,1,.36,1)' });
     firstParts.forEach((group, key) => group.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 1000, delay: key === 'nav' ? 100 : key === 'title' ? 280 : 700, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));

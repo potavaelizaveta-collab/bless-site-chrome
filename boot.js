@@ -27,22 +27,15 @@
   };
   const mobile = matchMedia('(max-width: 767px)').matches;
   const sources = mobile
-    ? ['mobile/art.js?v=hero-menu3', 'mobile/hero-bounds.js?v=hero-menu3', 'mobile/open-art.js?v=open-svg12b', 'mobile/end-art.js?v=viewport-ends-v2', 'mobile.js?v=waitlist-post-v1']
-    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=responsive-parts-v2', 'desktop-story-art.js?v=story138', 'desktop-form-art.js?v=form162-v2', 'desktop-bags-art.js?v=joined-bags-v2', 'desktop-responsive.js?v=story-new-image-v1', 'app.js?v=waitlist-post-v1'];
-  sources.unshift('consent.js?v=consent-v1', 'waitlist-config.js?v=waitlist-post-v1', 'waitlist.js?v=waitlist-post-v1');
-  if(!document.querySelector('link[href*="consent.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='consent.css?v=consent-v1';document.head.append(link);}
-  function load(index) {
-    if (index >= sources.length) return;
-    const script = document.createElement('script');
-    script.src = sources[index]; script.onload = () => load(index + 1);
-    script.onerror = () => {
-      const notice = document.createElement('p');
-      notice.style.cssText = 'padding:24px;font:16px/1.5 Arial,sans-serif';
-      notice.textContent = 'Не удалось загрузить сайт. Проверь подключение и обнови страницу.';
-      document.getElementById('app').append(notice);
-    };
+    ? ['mobile/art.js?v=fast-inline-v1', 'mobile/hero-bounds.js?v=fast-inline-v1', 'mobile/open-art.js?v=fast-inline-v1', 'mobile/end-art.js?v=fast-inline-v1', 'mobile.js?v=fast-inline-v1']
+    : ['vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'local-data.js', 'desktop-art.js?v=fast-inline-v1', 'desktop-story-art.js?v=fast-inline-v1', 'desktop-form-art.js?v=fast-inline-v1', 'desktop-bags-art.js?v=fast-inline-v1', 'desktop-responsive.js?v=fast-inline-v1', 'app.js?v=fast-inline-v1'];
+  sources.unshift('consent.js?v=fast-inline-v1', 'waitlist-config.js?v=fast-inline-v1', 'waitlist.js?v=fast-inline-v1');
+  if(!document.querySelector('link[href*="consent.css"]')){const link=document.createElement('link');link.rel='stylesheet';link.href='consent.css?v=fast-inline-v1';document.head.append(link);}
+  // Загружаем файлы параллельно; async=false сохраняет порядок выполнения.
+  for(const source of sources){
+    const script=document.createElement('script');script.async=false;script.src=source;
+    script.onerror=()=>{const notice=document.createElement('p');notice.style.cssText='padding:24px;font:16px Arial';notice.textContent='Не удалось загрузить сайт. Обновите страницу.';document.getElementById('app').append(notice);};
     document.body.append(script);
   }
-  load(0);
   matchMedia('(max-width: 767px)').addEventListener('change', () => location.reload());
 })();
