@@ -23,10 +23,8 @@
   .m-hit{position:absolute;display:block;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .m-hit:focus-visible{outline:2px solid currentColor;outline-offset:3px}
   .m-hero-cta{border:1px solid #000;background:#000;color:#fff;font-family:inherit;font-weight:400;line-height:20px;letter-spacing:.05em;text-align:center}
-  .m-swatch{border:1px solid #000;background:var(--swatch-color);width:40px;height:40px}
-  .m-swatch::after{content:"";position:absolute;inset:1px;background:#fff;opacity:0;transition:opacity .35s;pointer-events:none}
-  .m-swatch[aria-pressed=true]{background:var(--swatch-color);box-shadow:none}
-  .m-swatch[aria-pressed=true]::after{opacity:.18}
+  .m-swatch{border:1px solid #000;border-radius:5px;background:var(--swatch-color);width:40px;height:40px}
+  .m-swatch[aria-pressed=true]::after{content:"";position:absolute;inset:2px;border:3px solid var(--ring);border-radius:3px;pointer-events:none}
   .m-pocket::after{content:"";position:absolute;inset:8px;border:1px solid #F1ECE2;animation:m-pocket-pulse 2.3s ease-out infinite;pointer-events:none}
   .m-pocket.is-open::after{animation:none}
   .m-pocket-tip{position:absolute;bottom:48px;left:-8px;width:max-content;max-width:240px;padding:10px 12px;color:#000;background:#F1ECE2;font-size:15px;line-height:1.2;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none;text-align:left}

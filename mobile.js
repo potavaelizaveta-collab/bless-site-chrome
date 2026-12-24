@@ -10,7 +10,6 @@
   const openBounds = [originalOpenBounds[0] * openRatio + openShiftX, originalOpenBounds[1] * openRatio + openShiftY, originalOpenBounds[2] * openRatio, originalOpenBounds[3] * openRatio];
   const root = document.getElementById('app');
   const NS = 'http://www.w3.org/2000/svg';
-  const XLINK = 'http://www.w3.org/1999/xlink';
   const cream = '#F1ECE2';
   const clamp = (n, a = 0, b = 1) => Math.min(b, Math.max(a, n));
   const phase = (p, a, b) => clamp((p - a) / (b - a));
@@ -57,8 +56,9 @@
   const heroControls = el('div', 'm-hero-controls', stage);
   const openControls = el('div', 'm-open-controls', stage);
   // Use pre-rendered images, exactly like the desktop scroll sequence.
-  const FRAME_COUNT = 120, frameSets = { black: new Array(120), blue: new Array(120), beige: new Array(120) }, frameLoads = new Map();
-  let frames = frameSets.black;
+  const FRAME_COUNT = 120, frames = new Array(FRAME_COUNT), frameLoads = new Map();
+  const fabricFilterFor = window.mountBlessFabricFilters(stage);
+  const colorKeys = ['beige', 'blue', 'black'];
   let heroProgress = 0, chosenColor = 'black', desiredFrame = 0;
   let hasFrame = false, drawnFrame = -1, drawnColor = '';
   frame.width = 676; frame.height = 1356;
@@ -174,9 +174,10 @@
   });
   const menuCTA = el('a', 'm-menu-cta', menuPanel); menuCTA.href = '#form'; menuCTA.textContent = 'Оставить заявку';
   menuCTA.onclick = e => { e.preventDefault(); setMenu(false); go('form'); };
-  const swatches = ['beige', 'blue', 'black'].map((color, i) => {
-    const button = hit(heroControls, 'Цвет: ' + ['бежевый', 'синий', 'чёрный'][i], 15.68 + i * 46, 661.715, 40, 40, () => selectColor(color), 'm-swatch');
-    button.style.setProperty('--swatch-color', ['#F1ECE2', '#14338E', '#000'][i]);
+  const swatches = colorKeys.map((color, i) => {
+    const button = hit(heroControls, 'Цвет: ' + ['белый', 'синий', 'серый'][i], 15.68 + i * 46, 661.715, 40, 40, () => selectColor(color), 'm-swatch');
+    button.style.setProperty('--swatch-color', ['#F1ECE2', '#203657', '#707073'][i]);
+    button.style.setProperty('--ring', i === 0 ? '#000' : '#fff');
     button.setAttribute('aria-pressed', String(color === chosenColor));
     return button;
   });
@@ -453,49 +454,30 @@
     leftArrow.style.visibility = rightArrow.style.visibility = p > .98 ? 'visible' : 'hidden';
   }
 
-  // Pre-colored artwork also works on file:// and never reads canvas pixels.
-  let colorToken = 0;
-  const imagePromises = new Map();
-  function readyImage(path) {
-    if (!imagePromises.has(path)) imagePromises.set(path, new Promise((resolve, reject) => {
-      const image = new Image(); image.onload = () => resolve(image); image.onerror = () => { imagePromises.delete(path); reject(new Error('Cannot load ' + path)); }; image.src = path;
-    }));
-    return imagePromises.get(path);
+  // All colors share the same original denim stills and scroll frames.
+  function selectColor(color) {
+    const index = colorKeys.indexOf(color);
+    if (index < 0) return false;
+    chosenColor = color;
+    const filter = fabricFilterFor(index);
+    for (const layer of [firstBag, frame, openBag]) layer.style.filter = filter;
+    swatches.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    if (hasFrame) drawnColor = color;
+    return true;
   }
-  async function selectColor(color) {
-    if (!Object.hasOwn(frameSets, color)) return false;
-    const token = ++colorToken;
-    const suffix = color === 'black' ? '' : '-' + color;
-    const paths = [0, 1].map(i => `mobile/media/image${i}_79_13${suffix}.webp`);
-    try {
-      await Promise.all(paths.map(readyImage));
-      if (token !== colorToken) return false;
-      chosenColor = color; frames = frameSets[color];
-      [firstBag, openBag].forEach((layer, i) => {
-        layer.querySelectorAll('image').forEach(image => {
-          image.setAttributeNS(XLINK, 'xlink:href', paths[i]); image.setAttribute('href', paths[i]);
-        });
-      });
-      swatches.forEach((button, i) => button.setAttribute('aria-pressed', String(['beige', 'blue', 'black'][i] === color)));
-      drawnFrame = -1; drawnColor = ''; drawFrame(); preloadFrames(color);
-      return true;
-    } catch (error) {
-      console.error('BLESS: color artwork failed to load', error); return false;
-    }
-  }
-  function loadFrame(index, priority = 'low', color = chosenColor) {
+  function loadFrame(index, priority = 'low') {
     index = clamp(index, 0, FRAME_COUNT - 1);
-    const key = color + ':' + index;
+    const key = index;
     if (frameLoads.has(key)) return frameLoads.get(key);
     const pending = new Promise(resolve => {
       const image = new Image(); image.decoding = 'async'; image.fetchPriority = priority;
       image.onload = () => {
-        frameSets[color][index] = image;
-        if (chosenColor === color && (index === desiredFrame || !hasFrame)) drawFrame();
+        frames[index] = image;
+        if (index === desiredFrame || !hasFrame) drawFrame();
         resolve(image);
       };
       image.onerror = () => { frameLoads.delete(key); resolve(null); };
-      image.src = `mobile/frames/${color === 'black' ? '' : color + '/'}${String(index).padStart(3, '0')}.webp`;
+      image.src = `mobile/frames/${String(index).padStart(3, '0')}.webp`;
     });
     frameLoads.set(key, pending); return pending;
   }
@@ -550,11 +532,11 @@
       Object.assign(button.style, { left: x + (mx + 10.6212) * scale - target / 2 + 'px', top: y + (my + 10.6212) * scale - target / 2 + 'px', width: target + 'px', height: target + 'px' });
     });
   }
-  async function preloadFrames(color = chosenColor) {
-    await loadFrame(0, 'high', color);
+  async function preloadFrames() {
+    await loadFrame(0, 'high');
     let cursor = 1;
     await Promise.all(Array.from({ length: 6 }, async () => {
-      while (cursor < FRAME_COUNT && color === chosenColor) { const index = cursor++; await loadFrame(index, 'low', color); }
+      while (cursor < FRAME_COUNT) { const index = cursor++; await loadFrame(index, 'low'); }
     }));
   }
   if (!reduced) {

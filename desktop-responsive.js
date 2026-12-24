@@ -192,12 +192,111 @@
         records.push({ wrapper, motion: wrapper.firstElementChild, ...part, name: part.photo ? 'story-photo' : 'story-copy', storyPart: true });
       }
     });
-    const storyImage = document.createElement('img');
-    storyImage.src = 'a/story-parallax.png';
-    storyImage.alt = '';
+    // Original SVG stacking order and coordinates on the 1440 x 1728 artboard.
+    const storyImage = document.createElement('div');
     storyImage.className = 'desktop-component';
     storyImage.style.zIndex = '2';
+    storyImage.setAttribute('aria-hidden', 'true');
+    const objects = [
+      ['Layer-00', 695, 309, 264, 274],
+      ['Layer-01', 0, 945, 254, 228],
+      ['Layer-02', 501, 541, 251, 278],
+      ['Layer-03', 1341, 335, 99, 144],
+      ['Layer-04', 412, 429, 1028, 582],
+      ['Layer-05', 931, 525, 286, 245],
+      ['Layer-06', 1338, 618, 102, 122],
+      ['Layer-07', 120, 857, 364, 256],
+      ['Layer-08', 274, 900, 456, 272],
+      ['Layer-09', 952, 327, 199, 203],
+      ['Layer-10', 907, 234, 154, 198],
+      ['Layer-11', 638, 440, 129, 116],
+      ['Layer-12', 378, 694, 112, 87],
+      ['Layer-13', 287, 739, 315, 292],
+      ['Layer-14', 134, 840, 153, 93],
+      ['Layer-15', 224, 745, 140, 123],
+      ['Layer-16', 277, 884, 185, 121],
+      ['Layer-17', 375, 970, 140, 88],
+      ['Layer-18', 450, 1073, 85, 79],
+      ['Layer-19', 592, 1104, 68, 60],
+      ['Layer-20', 812, 900, 156, 117],
+      ['Layer-21', 216, 938, 64, 47],
+      ['Layer-22', 1067, 649, 171, 102],
+      ['Layer-23', 1126, 203, 107, 103],
+      ['Layer-24', 1259, 17, 79, 66],
+      ['Layer-25', 1130, 152, 310, 397],
+      ['Layer-26', 965, 0, 308, 229]
+    ].map(([id, x, y, w, h], index) => {
+      const image = document.createElement('img');
+      image.src = 'a/story/' + id + '.png';
+      image.alt = '';
+      image.draggable = false;
+      const slot = document.createElement('div');
+      Object.assign(slot.style, {
+        position: 'absolute', left: x / 14.4 + '%', top: y / 17.28 + '%',
+        width: w / 14.4 + '%', height: h / 17.28 + '%',
+        transition: 'transform 280ms ease-out'
+      });
+      image.style.cssText = 'display:block;width:100%;height:100%';
+      slot.append(image);
+      storyImage.append(slot);
+      // Keep the SVG composition intact and the key ring inside the scene.
+      const lowerRow = y + h / 2 >= 940;
+      const travel = lowerRow ? 8 + index % 4
+        : id === 'Layer-04' ? 38 : 60 + (index % 4) * 15;
+      const push = lowerRow ? 10 : id === 'Layer-04' ? 16 : 32;
+      return { image, slot, x, y, w, h, push, startY: Math.max(-travel, 4 - y), travel };
+    });
     storyScene.append(storyImage);
+    // Keep hit areas independent of the pointer offset so pieces don't jitter.
+    let pointer = null, pointerFrame = 0;
+    function repelObjects() {
+      pointerFrame = 0;
+      if (!pointer) return;
+      const rect = storyImage.getBoundingClientRect();
+      const px = (pointer.x - rect.left) / k;
+      const py = (pointer.y - rect.top) / k;
+      objects.forEach(({ image, slot, x, y, w, h, push }) => {
+        const top = y + gsap.getProperty(image, 'y') / k;
+        const dx = x + w / 2 - px, dy = top + h / 2 - py;
+        const gap = Math.hypot(Math.max(0, Math.abs(dx) - w / 2),
+          Math.max(0, Math.abs(dy) - h / 2));
+        const distance = Math.hypot(dx, dy);
+        const force = push * Math.max(0, 1 - gap / 65) / Math.max(1, distance);
+        const shiftY = Math.max(4 - top, (distance < 1 ? -1 : dy) * force);
+        slot.style.transform = force ? `translate3d(${dx * force * k}px,${shiftY * k}px,0)` : '';
+      });
+    }
+    function queueRepulsion() {
+      if (pointer && !pointerFrame) pointerFrame = requestAnimationFrame(repelObjects);
+    }
+    function resetPointer() {
+      pointer = null;
+      objects.forEach(({ slot }) => { slot.style.transform = ''; });
+    }
+    if (!ctx.reduce) {
+      window.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse') return;
+        pointer = { x: event.clientX, y: event.clientY };
+        queueRepulsion();
+      }, { passive: true });
+      window.addEventListener('scroll', queueRepulsion, { passive: true });
+      document.documentElement.addEventListener('pointerleave', resetPointer);
+      window.addEventListener('blur', resetPointer);
+    }
+    function animateObjects() {
+      if (ctx.reduce) return;
+      const fall = gsap.timeline({
+        onUpdate: queueRepulsion,
+        defaults: { ease: 'none', duration: 1 },
+        scrollTrigger: {
+          trigger: storyImage, start: 'top bottom', end: () => 'top+=' + 1200 * k + ' top',
+          scrub: 0.24, invalidateOnRefresh: true
+        }
+      });
+      objects.forEach(({ image, startY, travel }) => {
+        fall.fromTo(image, { y: () => startY * k }, { y: () => travel * k }, 0);
+      });
+    }
     const formSource = document.createElement('span'); formSource.dataset.layoutName = 'form-reference'; formSource.style.zIndex = '32';
     vectorParts(window.BLESS_DESKTOP_FORM_ART, 'form-reference').filter(part => !part.background && part.y < 596).forEach(part => {
       const wrapper = component(pst, part, formSource, false);
@@ -304,6 +403,7 @@
           reveals.push({ wrapper: r.wrapper, target, done: false });
         }
       });
+      animateObjects();
       ScrollTrigger.refresh();
       mirror();
     }

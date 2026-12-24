@@ -12,7 +12,7 @@ const scene=$('section','scene'), stage=$('div','stage'); scene.id='top'; scene.
 const lay=(id,z)=>`<img class="layer" data-l="${id}" src="${A('layers/'+id+'.svg')}" alt="" draggable="false" style="z-index:${z}">`
 const hits=[['Конструктор','assemble',448,28,136,30],['Магазин','colors',628,28,92,30],['О нас','about',764,28,64,30],['Материалы','materials',872,28,120,30],['Оставить заявку','form',1219,24,189,41],['Оставить заявку','form',626,746,188,40]]
 const MARKS=[[987,403,'\u041e\u0442\u0441\u0435\u043a \u0434\u043b\u044f \u0431\u043b\u0435\u0441\u043a\u0430 \u0434\u043b\u044f \u0433\u0443\u0431'],[688.5,259.5,'Карман для телефона'],[870.5,338.5,'Карман для денег'],[796.5,226.5,'Карман для ключей']]
-const SW=[['Белый',546],['Синий',624],['Чёрный',700]]
+const SW=[['Белый',548],['Синий',624],['Серый',700]]
 stage.innerHTML=`<img class="layer" data-r="bag1" src="${A('s1-bag.webp')}" alt="" style="z-index:1"><canvas class="layer" data-r="canvas" style="z-index:2;opacity:0"></canvas><img class="layer" data-r="bag2" src="${A('s2-bag.webp')}" alt="" style="z-index:3;opacity:0;clip-path:polygon(0 0,100% 0,100% 73%,81.5% 73%,81.5% 83%,100% 83%,100% 100%,0 100%)"><img class="layer" data-r="objs" hidden src="${A('s2-objs.webp')}" alt="" style="display:none!important;z-index:3;opacity:0">`+S1.map(i=>lay(i,4)).join('')+S2.map(i=>i==='s2-plus'?`<div class="layer marks" data-l="s2-plus" style="z-index:7">${MARKS.map(([x,y,t])=>`<button class="mk" style="left:${x-11.5}px;top:${y-11.5}px" aria-label="${t}"><i></i><i class="d"></i><b></b><span class="tip">${t}</span></button>`).join('')}</div>`:lay(i,5)).join('')+
  `<div class="hits" data-r="hits">`+hits.map(([t,id,x,y,w,h])=>`<a class="hit" href="#${id}" data-go="${id}" aria-label="${t}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></a>`).join('')+`<div class="swrap" data-r="swrap">`+SW.map(([t,y])=>`<button class="sw" aria-pressed="false" aria-label="Цвет: ${t}" style="top:${y}px"></button>`).join('')+`</div></div>`
 const menuLinks=[...stage.querySelectorAll('.hit')].filter(link=>link.dataset.go!=='form');
@@ -32,8 +32,7 @@ const fit=()=>{
   document.documentElement.style.setProperty('--k',innerWidth/1440)
 }
 fit()
-const VARS=['beige','blue','black'],sws=[...stage.querySelectorAll('.sw')]
-sws.forEach((b,i)=>b.onclick=()=>{sws.forEach(x=>{x.setAttribute('aria-pressed',x===b);x.classList.toggle('dim',x!==b)});setVariant(VARS[i])})
+const sws=[...stage.querySelectorAll('.sw')]
 
 const entrance={bag:REDUCE?1:0,scale:REDUCE?1:.92,y:REDUCE?0:42};
 const pointer={x:0,y:0,rx:0,ry:0};
@@ -47,22 +46,15 @@ const R={bag1:q('[data-r=bag1]'),bag2:q('[data-r=bag2]'),objs:q('[data-r=objs]')
 ;[...S1,...S2].forEach(i=>R.layers[i]=q(`[data-l="${i}"]`))
 R.bag1.style.transformOrigin=canvas.style.transformOrigin='720px 560px'
 
-/* — цвет сумки на первом экране: перекраска нейтрально-серых пикселей, латунь и фон не трогаем — */
-let V='black',vTok=0
-const ocv=document.createElement('canvas');ocv.width=1280;ocv.height=720;const oc=ocv.getContext('2d',{willReadFrequently:true})
-const RAMP={blue:{c:[[6,12,30],[40,70,118],[128,160,212]],g:.85},beige:{c:[[72,60,44],[198,182,150],[242,232,210]],g:.55}}
-const sm=(e0,e1,x)=>{x=(x-e0)/(e1-e0);x=x<0?0:x>1?1:x;return x*x*(3-2*x)}
-function tint(d,v){const{c,g}=RAMP[v];for(let i=0;i<d.length;i+=4){const r=d[i],gr=d[i+1],b=d[i+2],mx=Math.max(r,gr,b),mn=Math.min(r,gr,b),L=.3*r+.59*gr+.11*b
-  const w=(1-sm(30,80,mx-mn))*(1-sm(150,205,L));if(w<.01)continue
-  const t=Math.pow(Math.min(1,Math.max(0,(L-6)/150)),g);let p,n,k;if(t<.5){k=t*2;p=c[0];n=c[1]}else{k=(t-.5)*2;p=c[1];n=c[2]}
-  d[i]=r+(p[0]+(n[0]-p[0])*k-r)*w;d[i+1]=gr+(p[1]+(n[1]-p[1])*k-gr)*w;d[i+2]=b+(p[2]+(n[2]-p[2])*k-b)*w}}
-const tcache={}
-async function tinted(key,v){const k=key+v;if(tcache[k])return tcache[k];const im=new Image();im.src=A(key);await im.decode()
-  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.drawImage(im,0,0)
-  const id=x.getImageData(0,0,c.width,c.height);tint(id.data,v);x.putImageData(id,0,0)
-  const blob=await new Promise(r=>c.toBlob(r,'image/webp',.92));return tcache[k]=URL.createObjectURL(blob)}
-async function setVariant(v){const tok=++vTok;const u1=v==='black'?A('s1-bag.webp'):await tinted('s1-bag.webp',v),u2=v==='black'?A('s2-bag.webp'):await tinted('s2-bag.webp',v)
-  if(tok!==vTok)return;V=v;R.bag1.src=u1;R.bag2.src=u2;last=-1;render()}
+const fabricFilterFor=window.mountBlessFabricFilters(stage)
+function selectColor(index){
+  sws.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+  // The gray option uses the original denim photos and frames.
+  const filter=fabricFilterFor(index)
+  for(const layer of [R.bag1,canvas,R.bag2]) layer.style.filter=filter
+}
+sws.forEach((button,i)=>button.onclick=()=>selectColor(i))
+selectColor(2)
 let last=-1
 function render(){
   const hoverWeight=Math.max(0,1-S.cvOp*4)*S['s1-nav_o'];
@@ -73,15 +65,15 @@ function render(){
   canvas.style.opacity=S.cvOp;canvas.style.visibility=S.cvOp<.003?'hidden':'visible';canvas.style.transform=`scale(${S.ck})`
   if(S.cvOp>=.003){loadFrame(Math.min(N-1,Math.max(0,Math.round(S.f))));let i=Math.min(N-1,Math.max(0,Math.round(S.f)));while(i>0&&!(R.frames[i].complete&&R.frames[i].naturalWidth))i--
     const im=R.frames[i];if(i!==last&&im.naturalWidth){last=i;R.ctx.setTransform(dpr,0,0,dpr,0,0);R.ctx.clearRect(0,0,1440,810)
-      if(V==='black')R.ctx.drawImage(im,0,0,1440,810);else{oc.drawImage(im,0,0);const id=oc.getImageData(0,0,1280,720);tint(id.data,V);oc.putImageData(id,0,0);R.ctx.drawImage(ocv,0,0,1440,810)}}}
+      R.ctx.drawImage(im,0,0,1440,810)}}
   for(const id in R.layers){const el=R.layers[id],reveal=firstReveal[id]??1,o=S[id+'_o']*reveal;el.style.opacity=o;el.style.visibility=o<.003?'hidden':'visible'
     el.style.transform=`translate3d(${S[id+'_x']}px,${S[id+'_y']+(id==='s1-cta'?0:(1-reveal)*26)}px,0)`;el.style.filter=S[id+'_b']>.05?`blur(${S[id+'_b'].toFixed(2)}px)`:'none'}
-  R.swrap.style.opacity=S['s1-picker_o']*firstReveal['s1-picker'];R.swrap.style.transform=`translate3d(${S['s1-picker_x']}px,0,0)`;R.swrap.style.visibility=S['s1-picker_o']<.003?'hidden':'visible'
+  for(const prop of ['opacity','transform','visibility']) R.swrap.style[prop]=R.layers['s1-picker'].style[prop]
   R.hits.style.pointerEvents=S['s1-nav_o']>.4?'auto':'none';menuLinks.forEach(link=>{link.style.opacity=S['s1-nav_o']*firstReveal['s1-nav'];link.style.transform=`translate(${S["s1-nav_x"]}px,${S["s1-nav_y"]+(1-firstReveal["s1-nav"])*26}px)`;link.style.visibility=S['s1-nav_o']<.003?'hidden':'visible'})
 }
 for(let i=0;i<N;i++){const im=new Image();im.decoding='async';im.fetchPriority=i===0?'high':'low';R.frames.push(im);}
 let frameCursor=1,frameWorkers=0;
-function loadFrame(index){const im=R.frames[index];if(im.getAttribute('src'))return;frameWorkers++;im.onload=im.onerror=()=>{frameWorkers--;last=-1;render();pumpFrames()};im.src=A('frames/'+String(index).padStart(3,'0')+'.webp');}
+function loadFrame(index){const im=R.frames[index];if(im.getAttribute('src'))return;frameWorkers++;im.onload=im.onerror=()=>{frameWorkers--;if(S.cvOp>=.003)render();pumpFrames()};im.src=A('frames/'+String(index).padStart(3,'0')+'.webp');}
 let frameQueueReady=false;
 function pumpFrames(){if(!frameQueueReady)return;while(frameWorkers<4&&frameCursor<N)loadFrame(frameCursor++);}
 loadFrame(0);setTimeout(()=>{frameQueueReady=true;pumpFrames()},1400);
